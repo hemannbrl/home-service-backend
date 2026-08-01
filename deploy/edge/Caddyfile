@@ -1,0 +1,51 @@
+# Production edge — automatic HTTPS (Let's Encrypt) with zero cert management.
+# Caddy obtains + auto-renews certs for $SITE_DOMAIN and terminates TLS, then
+# reverse-proxies to the backend (Django/gunicorn) and frontend (Next.js).
+#
+# Required env (see backend/.env.production / deploy compose):
+#   SITE_DOMAIN   e.g. app.example.com
+#   ACME_EMAIL    contact for Let's Encrypt expiry notices
+#
+# NOTE: /metrics/ is deliberately NOT routed here — it is scraped internally only,
+# never exposed to the public internet.
+
+{
+	email {$ACME_EMAIL}
+	# Uncomment to test against the LE staging CA first (avoids rate limits):
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# 25 MB cap — matches the app's photo-upload limit.
+	request_body {
+		max_size 25MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# API, Django admin, health check, and collected static → backend.
+	@backend path /api/* /admin/* /health/* /static/*
+	handle @backend {
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Everything else → Next.js.
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Django
+*.log
+staticfiles/
+# Django MEDIA_ROOT upload dir only — anchored so it does NOT match the apps/media app.
+/backend/media/
+backend/.env
+.env
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# local secrets
+backend/.env.local

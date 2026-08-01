@@ -1,0 +1,71 @@
+"""Prompt construction and output schemas.
+
+Prompts are built only from inspection facts already captured by a human. The
+system prompt sets hard boundaries: the assistant rewrites and summarises, it does
+not invent findings, set prices, certify safety, or make compliance claims. Prompt
+strings are versioned so audit records can be tied to the exact instructions used.
+"""
+from __future__ import annotations
+
+SUMMARY_PROMPT_VERSION = "summary-v1"
+
+SYSTEM_BOUNDARIES = (
+    "You are an assistant that drafts clear, customer-friendly inspection report "
+    "content for a home-service company. Strict rules: only use the facts provided; "
+    "never invent findings, measurements, prices, or defects; do not make binding "
+    "safety certifications or legal/compliance claims; do not recommend anything not "
+    "supported by the findings. Everything you produce is a draft for a human "
+    "reviewer to edit and approve."
+)
+
+EXECUTIVE_SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "priority_findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "finding_id": {"type": "string"},
+                    "customer_explanation": {"type": "string"},
+                    "recommended_action": {"type": "string"},
+                },
+                "required": ["finding_id", "customer_explanation"],
+            },
+        },
+    },
+    "required": ["summary"],
+}
+
+
+def build_inspection_facts(inspection) -> str:
+    """Serialize the human-entered facts of an inspection into a prompt body."""
+    lines: list[str] = []
+    lines.append(f"Inspection reference: {inspection.reference}")
+    lines.append(f"Property: {inspection.property.full_address}")
+    lines.append(f"Customer: {inspection.customer.name}")
+    lines.append("")
+
+    findings = list(inspection.findings.all())
+    if findings:
+        lines.append("Findings (id | severity | title | description | recommended action):")
+        for f in findings:
+            lines.append(
+                f"- {f.id} | {f.severity} | {f.title} | {f.description or '-'} | "
+                f"{f.recommended_action or '-'}"
+            )
+    else:
+        lines.append("Findings: none recorded.")
+
+    responses = list(inspection.responses.all())
+    notable = [
+        r for r in responses if r.value_json not in (None, "", [], {}) and r.severity
+    ]
+    if notable:
+        lines.append("")
+        lines.append("Notable responses (field | value | severity):")
+        for r in notable:
+            lines.append(f"- {r.field_key} | {r.value_json} | {r.severity}")
+
+    return "\n".join(lines)
