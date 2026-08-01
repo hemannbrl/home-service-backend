@@ -1,0 +1,60 @@
+from django.conf import settings
+from django.db import models
+
+from shared.models import BaseModel
+
+
+class AIRequestKind(models.TextChoices):
+    EXECUTIVE_SUMMARY = "executive_summary", "Executive summary"
+    REWRITE_NOTE = "rewrite_note", "Rewrite note"
+    GROUP_FINDINGS = "group_findings", "Group findings"
+
+
+class AIRequest(BaseModel):
+    """Audit record for every AI generation.
+
+    Stores enough to reproduce and account for each output — model, prompt version,
+    a hash of the input, the raw output, token usage, and who (if anyone) accepted
+    it. AI output is always a draft: nothing here is authoritative until a human
+    accepts it.
+    """
+
+    organization = models.ForeignKey(
+        "organizations.Organization", on_delete=models.PROTECT, related_name="ai_requests"
+    )
+    inspection = models.ForeignKey(
+        "inspections.Inspection",
+        on_delete=models.CASCADE,
+        related_name="ai_requests",
+        null=True,
+        blank=True,
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ai_requests",
+    )
+
+    kind = models.CharField(max_length=32, choices=AIRequestKind.choices)
+    model_name = models.CharField(max_length=100)
+    prompt_version = models.CharField(max_length=32)
+    input_hash = models.CharField(max_length=64)
+    output_json = models.JSONField(default=dict)
+    prompt_tokens = models.PositiveIntegerField(default=0)
+    completion_tokens = models.PositiveIntegerField(default=0)
+
+    accepted = models.BooleanField(default=False)
+    accepted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="accepted_ai_requests",
+    )
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["organization", "kind"]),
+            models.Index(fields=["inspection"]),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} ({self.model_name})"

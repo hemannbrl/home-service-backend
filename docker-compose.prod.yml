@@ -1,0 +1,123 @@
+# HSI-25: production-oriented compose. Unlike docker-compose.yml (dev), this builds
+# optimized images, runs prod settings, uses gunicorn + `next start`, mounts no
+# source, and separates the general/media/pdf worker queues. Postgres/Redis are
+# shown here for completeness but are typically managed services in production.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-home_service}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        REQUIREMENTS: production
+    image: hs-backend:latest
+    env_file: [./backend/.env.production]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker:
+    image: hs-backend:latest
+    env_file: [./backend/.env.production]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      RUN_MIGRATIONS: "false"
+      CELERY_METRICS_PORT: "9808"
+    command: celery -A config worker -l info -Q default
+    depends_on: [backend, redis]
+
+  media-worker:
+    image: hs-backend:latest
+    env_file: [./backend/.env.production]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      RUN_MIGRATIONS: "false"
+      CELERY_METRICS_PORT: "9808"
+    command: celery -A config worker -l info -Q media --concurrency 2
+    depends_on: [backend, redis]
+
+  pdf-worker:
+    build:
+      context: ./backend
+      target: pdf
+      args:
+        REQUIREMENTS: production
+    image: hs-pdf-worker:latest
+    env_file: [./backend/.env.production]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      RUN_MIGRATIONS: "false"
+      CELERY_METRICS_PORT: "9808"
+    command: celery -A config worker -l info -Q pdf --concurrency 1
+    depends_on: [backend, redis]
+
+  beat:
+    image: hs-backend:latest
+    env_file: [./backend/.env.production]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      RUN_MIGRATIONS: "false"
+    command: celery -A config beat -l info
+    depends_on: [backend, redis]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost/api/v1}
+    image: hs-frontend:latest
+    depends_on: [backend]
+
+  # Edge: Caddy terminates TLS with automatic Let's Encrypt certs (auto-renew) and
+  # reverse-proxies to backend/frontend. Replaces the plain-HTTP nginx edge.
+  edge:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: [./backend/.env.production] # SITE_DOMAIN, ACME_EMAIL
+    volumes:
+      - ./deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # persisted certs — do not wipe
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on: [backend, frontend]
+
+  # Nightly logical DB backup → S3 (safety net on top of managed snapshots/PITR).
+  backup:
+    build:
+      context: ./deploy/backup
+    image: hs-backup:latest
+    restart: unless-stopped
+    env_file: [./backend/.env.production] # DATABASE_URL, BACKUP_S3_*, AWS_*
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
