@@ -1,0 +1,23 @@
+# Staging overlay — a scaled-down mirror of prod for smoke tests + migration
+# dry-runs before promoting a release. Use ON TOP of the prod compose:
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.staging.yml up -d
+#
+# It reuses the same images/topology but points at .env.staging and runs a single
+# replica of each worker (cheaper). Staging should use its OWN database, Redis,
+# S3 bucket, and Stripe/Twilio TEST keys — never prod data or live keys.
+services:
+  backend:
+    env_file: [./backend/.env.staging]
+  worker:
+    env_file: [./backend/.env.staging]
+  media-worker:
+    env_file: [./backend/.env.staging]
+    command: celery -A config worker -l info -Q media --concurrency 1
+  pdf-worker:
+    env_file: [./backend/.env.staging]
+  beat:
+    env_file: [./backend/.env.staging]
+  edge:
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-staging.example.com}

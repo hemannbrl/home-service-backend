@@ -1,0 +1,19 @@
+# HSI-26: controlled dependency updates. Complements the pinned lockfile
+# (backend/requirements/lock.txt) — Dependabot proposes version bumps as PRs that
+# must pass CI before merge.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

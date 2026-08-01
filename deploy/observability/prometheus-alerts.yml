@@ -1,0 +1,75 @@
+# Prometheus alerting rules for the Home-Service platform.
+# Load into Prometheus (rule_files) and wire Alertmanager to your pager/Slack.
+# Metrics come from django-prometheus (web) and shared/observability/celery_metrics.py
+# (workers). Tune thresholds against real baselines before trusting them.
+groups:
+  - name: home-service-availability
+    rules:
+      - alert: WebServiceDown
+        expr: up{job="backend"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Backend web target down"
+          description: "{{ $labels.instance }} has been unreachable for 2m."
+
+      - alert: HighError5xxRate
+        expr: |
+          sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m]))
+            / sum(rate(django_http_responses_total_by_status_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "5xx error rate above 2%"
+          description: "More than 2% of responses are 5xx over the last 5m."
+
+      - alert: HighRequestLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(django_http_requests_latency_seconds_by_view_method_bucket[5m])) by (le)
+          ) > 1.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 request latency > 1.5s"
+          description: "95th-percentile latency has exceeded 1.5s for 10m."
+
+  - name: home-service-workers
+    rules:
+      - alert: CeleryTaskFailureSpike
+        expr: sum(rate(celery_task_failed_total[5m])) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Celery task failures elevated"
+          description: "Sustained Celery task failures over the last 10m."
+
+      - alert: PdfRenderSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(celery_task_runtime_seconds_bucket{task=~".*report.*"}[10m])) by (le)
+          ) > 45
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "PDF render p95 > 45s"
+          description: "Report/PDF tasks are rendering slowly; check the pdf queue."
+
+      # Requires redis_exporter scraping the broker (see deploy/RUNBOOK.md).
+      - alert: CeleryQueueBacklog
+        expr: redis_list_length{key=~"celery|media|pdf"} > 500
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Celery queue backlog > 500"
+          description: "Queue {{ $labels.key }} is backing up; scale workers."
+
+  - name: home-service-edge
+    rules:
+      - alert: TLSCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "TLS certificate expires in < 14 days"
+          description: "Caddy should auto-renew; investigate if this fires."
