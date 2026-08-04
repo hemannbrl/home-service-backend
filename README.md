@@ -8,8 +8,6 @@ homeowners through a self-service portal.
 Built as a **Django + DRF** modular monolith behind a **Next.js (App Router)**
 TypeScript frontend, on PostgreSQL, Celery, and Redis.
 
-> This repository is a portfolio build — a working product used to demonstrate
-> backend architecture, API design, and full-stack delivery.
 
 ---
 
