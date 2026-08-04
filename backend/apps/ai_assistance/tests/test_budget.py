@@ -58,6 +58,18 @@ def test_disabled_org_blocks_ai(make_user, make_org):
         _run_summary(org, inspection)
 
 
+def test_usage_stats(make_user, make_org):
+    from apps.ai_assistance.budget import ai_usage_stats
+
+    org = make_org(make_user())
+    inspection = _inspection(org)
+    _run_summary(org, inspection)  # one AI request
+    stats = ai_usage_stats(org.id)
+    assert stats["total"] >= 1
+    assert "accept_rate" in stats and "edit_rate" in stats
+    assert any(k["kind"] == AIRequestKind.EXECUTIVE_SUMMARY for k in stats["by_kind"])
+
+
 def test_exhausted_budget_blocks_ai(make_user, make_org):
     org = make_org(make_user())
     OrgAISettings.objects.create(organization=org, monthly_budget_cents=1)

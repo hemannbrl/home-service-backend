@@ -10,6 +10,7 @@ export default function AnalyticsPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const { data, isLoading } = useQuery({ queryKey: ["analytics", orgId], queryFn: () => endpoints.getAnalytics(orgId) });
   const { data: reviews } = useQuery({ queryKey: ["reviews", orgId], queryFn: () => endpoints.getReviews(orgId) });
+  const { data: aiUsage } = useQuery({ queryKey: ["ai-usage", orgId], queryFn: () => endpoints.getAIUsage(orgId) });
 
   const tiles = [
     { label: "Inspections", value: data?.inspections.total ?? 0, sub: `${data?.inspections.last_30_days ?? 0} in 30 days`, icon: ClipboardCheck, color: "text-brand bg-brand/10" },
@@ -121,6 +122,47 @@ export default function AnalyticsPage() {
           )}
         </Card>
       </div>
+
+      {aiUsage && aiUsage.total > 0 && (
+        <div className="mt-6">
+          <h2 className="mb-3 font-semibold">AI usage</h2>
+          <Card>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div>
+                <div className="text-2xl font-semibold tracking-tight">{aiUsage.total}</div>
+                <div className="text-xs text-gray-500">AI drafts generated</div>
+              </div>
+              <div>
+                <div className="text-2xl font-semibold tracking-tight">{aiUsage.accept_rate}%</div>
+                <div className="text-xs text-gray-500">Accepted ({aiUsage.accepted})</div>
+              </div>
+              <div>
+                <div className="text-2xl font-semibold tracking-tight">{aiUsage.edit_rate}%</div>
+                <div className="text-xs text-gray-500">Edited before use</div>
+              </div>
+              <div>
+                <div className="text-2xl font-semibold tracking-tight">${(aiUsage.spend_this_month_cents / 100).toFixed(2)}</div>
+                <div className="text-xs text-gray-500">Spend this month</div>
+              </div>
+            </div>
+            {aiUsage.by_kind.length > 0 && (
+              <div className="mt-4 space-y-1 border-t border-gray-100 pt-3 text-sm">
+                {aiUsage.by_kind.map((k) => (
+                  <div key={k.kind} className="flex items-center justify-between text-gray-600">
+                    <span className="capitalize">{k.kind.replace(/_/g, " ")}</span>
+                    <span className="tabular-nums text-gray-400">
+                      {k.count}{k.edited > 0 ? ` · ${k.edited} edited` : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-3 text-[11px] text-gray-400">
+              A high <strong>edited-before-use</strong> rate is a signal the AI drafts need tuning.
+            </p>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

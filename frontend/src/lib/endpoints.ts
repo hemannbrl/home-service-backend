@@ -201,6 +201,18 @@ export const endpoints = {
       .then((r) => r.data),
   parseIntake: (orgId: string, text: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/parse-intake/`, { text }).then((r) => r.data),
+  getAIUsage: (orgId: string) =>
+    api
+      .get<{
+        total: number;
+        accepted: number;
+        edited: number;
+        accept_rate: number;
+        edit_rate: number;
+        spend_this_month_cents: number;
+        by_kind: { kind: string; count: number; edited: number }[];
+      }>(`${org(orgId)}/ai/usage/`)
+      .then((r) => r.data),
   getAISettings: (orgId: string) =>
     api
       .get<{ enabled: boolean; monthly_budget_cents: number; spend_this_month_cents: number }>(`${org(orgId)}/ai/settings/`)

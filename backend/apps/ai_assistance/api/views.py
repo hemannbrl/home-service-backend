@@ -5,7 +5,7 @@ from apps.findings.api.serializers import FindingSerializer
 from shared.exceptions import ValidationError
 from shared.tenancy import TenantAPIView
 
-from ..budget import spend_this_month_cents
+from ..budget import ai_usage_stats, spend_this_month_cents
 from ..models import OrgAISettings
 from ..services.field_capture import (
     create_finding_from_ai_request,
@@ -217,3 +217,12 @@ class OrgAISettingsView(TenantAPIView):
                 raise ValidationError("Invalid budget.") from exc
         settings.save()
         return Response(self._payload(settings))
+
+
+class AIUsageView(TenantAPIView):
+    """AI usage + draft-quality (edit-rate) stats for the org."""
+
+    required_permission = "member.view"
+
+    def get(self, request, organization_id):
+        return Response(ai_usage_stats(self.organization.id))
