@@ -9,6 +9,7 @@ import { toApiError } from "@/lib/api";
 import { Badge, Button, Card, Field, Input, Modal } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { DevelopersCard } from "@/components/developers-card";
+import { AISettings } from "./AISettings";
 
 type Sub = {
   subscription: { plan_name: string; status: string } | null;
@@ -122,6 +123,8 @@ export default function SettingsPage() {
       </Card>
 
       <DevelopersCard orgId={orgId} />
+
+      <AISettings orgId={orgId} />
 
       {/* Danger zone */}
       <Card className="border-red-200">

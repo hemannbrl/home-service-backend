@@ -2,8 +2,11 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from apps.findings.api.serializers import FindingSerializer
+from shared.exceptions import ValidationError
 from shared.tenancy import TenantAPIView
 
+from ..budget import spend_this_month_cents
+from ..models import OrgAISettings
 from ..services.field_capture import (
     create_finding_from_ai_request,
     draft_finding_from_note,
@@ -185,3 +188,32 @@ class DraftMarketingView(TenantAPIView):
             requested_by_id=request.user.id,
         )
         return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
+
+
+class OrgAISettingsView(TenantAPIView):
+    """Read/update the org's AI kill switch + monthly budget, with current spend."""
+
+    required_permissions = {"GET": "member.view", "PATCH": "organization.manage"}
+
+    def _payload(self, settings):
+        return {
+            "enabled": settings.enabled if settings else True,
+            "monthly_budget_cents": settings.monthly_budget_cents if settings else 0,
+            "spend_this_month_cents": spend_this_month_cents(self.organization.id),
+        }
+
+    def get(self, request, organization_id):
+        settings = OrgAISettings.objects.filter(organization_id=self.organization.id).first()
+        return Response(self._payload(settings))
+
+    def patch(self, request, organization_id):
+        settings, _ = OrgAISettings.objects.get_or_create(organization_id=self.organization.id)
+        if "enabled" in request.data:
+            settings.enabled = bool(request.data["enabled"])
+        if "monthly_budget_cents" in request.data:
+            try:
+                settings.monthly_budget_cents = max(0, int(request.data["monthly_budget_cents"]))
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("Invalid budget.") from exc
+        settings.save()
+        return Response(self._payload(settings))

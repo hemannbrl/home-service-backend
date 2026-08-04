@@ -60,6 +60,11 @@ class AIAction(abc.ABC):
         requested_by_id: UUID | None = None,
         client_key: str = "",
     ) -> AIRequest:
+        # Gate every AI call on the org's kill switch + monthly budget.
+        from ..budget import enforce_budget
+
+        enforce_budget(context.organization_id)
+
         payload = payload or {}
         prompt = self.build_prompt(context, payload)
         # For image actions, fold the image into the hash so retries with the same

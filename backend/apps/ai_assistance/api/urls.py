@@ -9,6 +9,7 @@ from .views import (
     GenerateSummaryView,
     GenerateTemplateView,
     HomeownerNarrativeView,
+    OrgAISettingsView,
     ParseIntakeView,
     PhotoFindingView,
     RewriteFindingView,
@@ -71,5 +72,10 @@ urlpatterns = [
         "<uuid:organization_id>/ai/draft-marketing/",
         DraftMarketingView.as_view(),
         name="draft-marketing",
+    ),
+    path(
+        "<uuid:organization_id>/ai/settings/",
+        OrgAISettingsView.as_view(),
+        name="ai-settings",
     ),
 ]
