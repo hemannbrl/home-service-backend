@@ -67,6 +67,11 @@ export function QuotePanel({
     if (tax !== null && tax !== quote?.tax_rate) saveTax.mutate();
     else saved();
   }
+  const removeLine = useMutation({
+    mutationFn: (lineItemId: string) => endpoints.removeLineItem(orgId, quote!.id, lineItemId),
+    onSuccess: refetch,
+    onError: fail,
+  });
   const send = useMutation({
     mutationFn: () => endpoints.sendQuote(orgId, quote!.id),
     onSuccess: (q) => { setMsg(q.public_url ? `Quote sent — client link: ${q.public_url}` : "Quote sent."); refetch(); },
@@ -111,6 +116,19 @@ export function QuotePanel({
                   <td className="py-2 text-right tabular-nums">{li.quantity}</td>
                   <td className="py-2 text-right tabular-nums">{li.unit_price}</td>
                   <td className="py-2 text-right tabular-nums">{li.line_total}</td>
+                  {canEdit && (
+                    <td className="py-2 pl-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => removeLine.mutate(li.id)}
+                        disabled={removeLine.isPending}
+                        className="text-gray-300 transition hover:text-red-600"
+                        title="Remove line item"
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {quote.line_items.length === 0 && (
