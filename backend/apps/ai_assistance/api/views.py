@@ -69,6 +69,7 @@ class DraftFindingView(TenantAPIView):
             inspection_id=inspection_id,
             note=request.data.get("note", ""),
             requested_by_id=request.user.id,
+            client_key=request.data.get("client_key", ""),
         )
         return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
 

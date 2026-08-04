@@ -102,6 +102,25 @@ def test_confirm_with_overrides_marks_edited(make_user, make_org):
     assert draft.was_edited is True
 
 
+def test_client_key_is_idempotent(make_org, make_user):
+    org = make_org(make_user())
+    inspection = _inspection(org)
+    first = draft_finding_from_note(
+        organization_id=org.id, inspection_id=inspection.id,
+        note="corroded water heater fitting", client_key="capture-abc",
+    )
+    # Same key (a retry from the offline queue) returns the same draft, no duplicate.
+    again = draft_finding_from_note(
+        organization_id=org.id, inspection_id=inspection.id,
+        note="corroded water heater fitting", client_key="capture-abc",
+    )
+    assert again.id == first.id
+    from apps.ai_assistance.models import AIRequest, AIRequestKind
+    assert AIRequest.objects.filter(
+        organization=org, kind=AIRequestKind.FINDING_FROM_NOTE, client_key="capture-abc"
+    ).count() == 1
+
+
 def test_rewrite_returns_polished_draft(make_org, make_user):
     org = make_org(make_user())
     inspection = _inspection(org)

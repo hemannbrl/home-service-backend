@@ -22,13 +22,28 @@ from ..models import AIRequest, AIRequestKind
 
 
 def draft_finding_from_note(
-    *, organization_id: UUID, inspection_id: UUID, note: str, requested_by_id: UUID | None = None
+    *,
+    organization_id: UUID,
+    inspection_id: UUID,
+    note: str,
+    requested_by_id: UUID | None = None,
+    client_key: str = "",
 ) -> AIRequest:
     if not (note or "").strip():
         raise ValidationError("A note is required to draft a finding.")
+    # Idempotency: a capture retried from the offline queue reuses its client_key,
+    # so return the existing draft instead of drafting (and paying) again.
+    if client_key:
+        existing = AIRequest.objects.filter(
+            organization_id=organization_id,
+            kind=AIRequestKind.FINDING_FROM_NOTE,
+            client_key=client_key,
+        ).first()
+        if existing is not None:
+            return existing
     context = build_inspection_context(organization_id=organization_id, inspection_id=inspection_id)
     return get_action(AIRequestKind.FINDING_FROM_NOTE).run(
-        context=context, payload={"note": note}, requested_by_id=requested_by_id
+        context=context, payload={"note": note}, requested_by_id=requested_by_id, client_key=client_key
     )
 
 

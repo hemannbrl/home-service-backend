@@ -52,7 +52,12 @@ class AIAction(abc.ABC):
         """Reject/repair the model output; returns the cleaned object to store."""
 
     def run(
-        self, *, context, payload: dict | None = None, requested_by_id: UUID | None = None
+        self,
+        *,
+        context,
+        payload: dict | None = None,
+        requested_by_id: UUID | None = None,
+        client_key: str = "",
     ) -> AIRequest:
         prompt = self.build_prompt(context, payload or {})
         input_hash = hashlib.sha256(f"{self.prompt_version}\n{prompt}".encode()).hexdigest()
@@ -72,6 +77,7 @@ class AIAction(abc.ABC):
                 inspection=getattr(context, "inspection", None),
                 requested_by_id=requested_by_id,
                 kind=self.kind,
+                client_key=client_key,
                 model_name=result.model,
                 prompt_version=self.prompt_version,
                 input_hash=input_hash,
