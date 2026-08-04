@@ -12,6 +12,7 @@ class AIRequestKind(models.TextChoices):
     REWRITE_FINDING = "rewrite_finding", "Rewrite finding"
     QUOTE_SUGGEST = "quote_suggest", "Suggest quote from findings"
     HOMEOWNER_NARRATIVE = "homeowner_narrative", "Homeowner-friendly narrative"
+    REPORT_QA = "report_qa", "Homeowner report Q&A"
 
 
 class AIRequest(BaseModel):

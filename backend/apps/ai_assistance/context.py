@@ -56,3 +56,37 @@ def build_inspection_context(
     return InspectionContext(
         inspection=inspection, findings=list(inspection.findings.all()), catalog=catalog
     )
+
+
+@dataclass
+class ReportContext:
+    """Grounding for homeowner-facing Q&A: a published report's inspection facts.
+
+    The homeowner reaches this through a public token, so the answer must be
+    grounded strictly in their own report — never other data.
+    """
+
+    report: object
+    inspection: Inspection
+    findings: list
+
+    @property
+    def organization_id(self) -> UUID:
+        return self.report.organization_id
+
+
+def build_report_context_from_token(token: str) -> ReportContext:
+    from apps.reports.services.public_access import resolve_public_report
+
+    report = resolve_public_report(token)  # raises NotFound on bad/expired/revoked token
+    inspection = (
+        Inspection.objects.filter(id=report.inspection_id)
+        .prefetch_related("findings")
+        .select_related("property", "customer")
+        .first()
+    )
+    return ReportContext(
+        report=report,
+        inspection=inspection,
+        findings=list(inspection.findings.all()) if inspection else [],
+    )

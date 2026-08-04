@@ -89,6 +89,13 @@ def validate_quote_suggestion(
     return {"line_items": cleaned}
 
 
+def validate_report_answer(data: dict) -> dict:
+    answer = data.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        raise ValidationError("AI answer missing.")
+    return {"answer": answer.strip()}
+
+
 def validate_homeowner_narrative(data: dict) -> dict:
     narrative = data.get("narrative")
     if not isinstance(narrative, str) or not narrative.strip():

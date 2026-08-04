@@ -66,6 +66,22 @@ class PublicReportCommentView(APIView):
         return Response(ReportCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
 
 
+class PublicReportAskView(APIView):
+    """Homeowner asks a question about their report; answered from its findings."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PublicReportThrottle]
+
+    def post(self, request, token):
+        from apps.ai_assistance.services.report_qa import ask_report_question
+
+        report = resolve_public_report(token)  # validates token before doing any work
+        log_access(report, action="ask", request=request)
+        ai_request = ask_report_question(token=token, question=request.data.get("question", ""))
+        return Response({"answer": ai_request.output_json["answer"]})
+
+
 class PublicRepairItemsView(APIView):
     """INSP-1: buyer/agent build their repair-request list off the public report."""
 

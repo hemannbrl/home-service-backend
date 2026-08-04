@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, ShieldCheck, MessageSquare, FileText, Wrench, Plus, Trash2 } from "lucide-react";
 import { endpoints } from "@/lib/endpoints";
 import { Badge, Button, Card, Select, Spinner, Textarea } from "@/components/ui";
+import { AskReport } from "./AskReport";
 
 type Message = { id: string; author_name: string; author_role?: "client" | "inspector"; body: string; created_at: string };
 type RepairItem = { id: string; finding_id: string; title: string; severity: string; action: string; note: string; author_name: string; created_at: string };
@@ -138,6 +139,9 @@ export default function PublicReportPage() {
             {(s.findings ?? []).length === 0 && <p className="text-gray-500">No findings recorded.</p>}
           </div>
         </section>
+
+        {/* Ask about the report */}
+        <section><AskReport token={token} /></section>
 
         {/* Repair request list */}
         {(data.repair_items ?? []).length > 0 && (
