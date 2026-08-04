@@ -9,12 +9,19 @@ from .base import AIProvider, AIResult
 
 
 class OpenAIProvider(AIProvider):
-    def __init__(self):
-        self.model = settings.OPENAI_MODEL
+    def _model_for(self, tier: str) -> str:
+        # "strong" gets the higher-quality model for prose/reasoning; everything
+        # else falls back to the cheap/fast default.
+        if tier == "strong":
+            return getattr(settings, "OPENAI_MODEL_STRONG", None) or settings.OPENAI_MODEL
+        return getattr(settings, "OPENAI_MODEL_FAST", None) or settings.OPENAI_MODEL
 
-    def generate_json(self, *, system: str, prompt: str, schema: dict) -> AIResult:
+    def generate_json(
+        self, *, system: str, prompt: str, schema: dict, tier: str = "fast"
+    ) -> AIResult:
         from openai import OpenAI
 
+        model = self._model_for(tier)
         # HSI-17: bound the external call so a hung provider can't block forever.
         client = OpenAI(
             api_key=settings.OPENAI_API_KEY,
@@ -22,7 +29,7 @@ class OpenAIProvider(AIProvider):
             max_retries=1,
         )
         response = client.chat.completions.create(
-            model=self.model,
+            model=model,
             temperature=0.2,
             response_format={
                 "type": "json_schema",
@@ -37,7 +44,7 @@ class OpenAIProvider(AIProvider):
         usage = response.usage
         return AIResult(
             data=json.loads(content),
-            model=self.model,
+            model=model,
             prompt_tokens=getattr(usage, "prompt_tokens", 0),
             completion_tokens=getattr(usage, "completion_tokens", 0),
         )

@@ -9,11 +9,13 @@ from .base import AIProvider, AIResult
 
 
 class FakeProvider(AIProvider):
-    def generate_json(self, *, system: str, prompt: str, schema: dict) -> AIResult:
+    def generate_json(
+        self, *, system: str, prompt: str, schema: dict, tier: str = "fast"
+    ) -> AIResult:
         data = _shape_from_schema(schema, prompt)
         return AIResult(
             data=data,
-            model="fake-1",
+            model=f"fake-{tier}",
             prompt_tokens=len(prompt.split()),
             completion_tokens=20,
         )

@@ -41,6 +41,12 @@ class AIRequest(BaseModel):
     output_json = models.JSONField(default=dict)
     prompt_tokens = models.PositiveIntegerField(default=0)
     completion_tokens = models.PositiveIntegerField(default=0)
+    # Operational + learning signal: how long the provider took, an estimated
+    # cost, and whether a human edited the draft before accepting it (a proxy for
+    # draft quality that feeds prompt iteration).
+    latency_ms = models.PositiveIntegerField(default=0)
+    cost_cents = models.PositiveIntegerField(default=0)
+    was_edited = models.BooleanField(default=False)
 
     accepted = models.BooleanField(default=False)
     accepted_by = models.ForeignKey(

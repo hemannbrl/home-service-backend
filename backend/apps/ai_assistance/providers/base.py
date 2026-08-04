@@ -20,6 +20,13 @@ class AIResult:
 
 class AIProvider(abc.ABC):
     @abc.abstractmethod
-    def generate_json(self, *, system: str, prompt: str, schema: dict) -> AIResult:
-        """Return a JSON object conforming to ``schema`` (JSON Schema)."""
+    def generate_json(
+        self, *, system: str, prompt: str, schema: dict, tier: str = "fast"
+    ) -> AIResult:
+        """Return a JSON object conforming to ``schema`` (JSON Schema).
+
+        ``tier`` selects a model class ("fast" for cheap/low-latency drafting,
+        "strong" for higher-quality prose/reasoning). Providers map it to a
+        concrete model; a provider that has only one model may ignore it.
+        """
         ...

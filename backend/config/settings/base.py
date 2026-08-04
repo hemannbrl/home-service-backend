@@ -274,6 +274,10 @@ AI_PROVIDER = env(
 )
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 OPENAI_MODEL = env("OPENAI_MODEL", default="gpt-4o-mini")
+# Model tiers: "fast" for cheap/low-latency drafting (capture, rewrite, parse),
+# "strong" for higher-quality prose/reasoning (report narrative, homeowner Q&A).
+OPENAI_MODEL_FAST = env("OPENAI_MODEL_FAST", default=OPENAI_MODEL)
+OPENAI_MODEL_STRONG = env("OPENAI_MODEL_STRONG", default="gpt-4o")
 
 # --- CORS -------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env.list(
