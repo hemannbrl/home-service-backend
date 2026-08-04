@@ -38,7 +38,7 @@ jiter==0.16.0
 jmespath==1.1.0
 kombu==5.6.2
 matplotlib-inline==0.2.2
-openai==2.49.0
+openai==2.52.0
 packaging==26.2
 parso==0.8.7
 pexpect==4.9.0
