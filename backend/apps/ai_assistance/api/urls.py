@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     AcceptAIRequestView,
+    AIUsageView,
     ConfirmFindingDraftView,
     ConfirmTemplateView,
     DraftFindingView,
@@ -77,5 +78,10 @@ urlpatterns = [
         "<uuid:organization_id>/ai/settings/",
         OrgAISettingsView.as_view(),
         name="ai-settings",
+    ),
+    path(
+        "<uuid:organization_id>/ai/usage/",
+        AIUsageView.as_view(),
+        name="ai-usage",
     ),
 ]

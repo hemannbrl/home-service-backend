@@ -7,12 +7,36 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from shared.exceptions import ConflictError
 
 from .models import AIRequest, OrgAISettings
+
+
+def ai_usage_stats(organization_id: UUID) -> dict:
+    """AI usage + a draft-quality signal: how often accepted drafts were edited
+    first (a high edit rate means the drafts need prompt work)."""
+    qs = AIRequest.objects.filter(organization_id=organization_id)
+    total = qs.count()
+    accepted = qs.filter(accepted=True).count()
+    edited = qs.filter(was_edited=True).count()
+    by_kind = [
+        {"kind": row["kind"], "count": row["count"], "edited": row["edited"]}
+        for row in qs.values("kind").annotate(
+            count=Count("id"), edited=Count("id", filter=Q(was_edited=True))
+        ).order_by("-count")
+    ]
+    return {
+        "total": total,
+        "accepted": accepted,
+        "edited": edited,
+        "accept_rate": round(accepted / total * 100) if total else 0,
+        "edit_rate": round(edited / accepted * 100) if accepted else 0,
+        "spend_this_month_cents": spend_this_month_cents(organization_id),
+        "by_kind": by_kind,
+    }
 
 
 def spend_this_month_cents(organization_id: UUID) -> int:
