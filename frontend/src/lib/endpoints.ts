@@ -201,6 +201,14 @@ export const endpoints = {
       .then((r) => r.data),
   parseIntake: (orgId: string, text: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/parse-intake/`, { text }).then((r) => r.data),
+  getAISettings: (orgId: string) =>
+    api
+      .get<{ enabled: boolean; monthly_budget_cents: number; spend_this_month_cents: number }>(`${org(orgId)}/ai/settings/`)
+      .then((r) => r.data),
+  updateAISettings: (orgId: string, body: { enabled?: boolean; monthly_budget_cents?: number }) =>
+    api
+      .patch<{ enabled: boolean; monthly_budget_cents: number; spend_this_month_cents: number }>(`${org(orgId)}/ai/settings/`, body)
+      .then((r) => r.data),
   draftMarketing: (orgId: string, goal: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/draft-marketing/`, { goal }).then((r) => r.data),
   generateTemplate: (orgId: string, prompt: string) =>

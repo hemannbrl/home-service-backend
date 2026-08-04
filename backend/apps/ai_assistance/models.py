@@ -76,3 +76,21 @@ class AIRequest(BaseModel):
 
     def __str__(self):
         return f"{self.kind} ({self.model_name})"
+
+
+class OrgAISettings(BaseModel):
+    """Per-organization AI controls: a kill switch and a monthly spend cap.
+
+    Absence of a row means the defaults (enabled, unlimited) — so AI keeps working
+    for orgs that never touch these settings.
+    """
+
+    organization = models.OneToOneField(
+        "organizations.Organization", on_delete=models.CASCADE, related_name="ai_settings"
+    )
+    enabled = models.BooleanField(default=True)
+    # 0 = unlimited. Compared against the sum of this month's AIRequest.cost_cents.
+    monthly_budget_cents = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"AI settings for {self.organization_id}"
