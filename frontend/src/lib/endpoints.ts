@@ -176,9 +176,12 @@ export const endpoints = {
     api.post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/summary/`).then((r) => r.data),
   acceptAI: (orgId: string, requestId: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/requests/${requestId}/accept/`).then((r) => r.data),
-  draftFinding: (orgId: string, inspectionId: string, note: string) =>
+  draftFinding: (orgId: string, inspectionId: string, note: string, clientKey?: string) =>
     api
-      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/finding-draft/`, { note })
+      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/finding-draft/`, {
+        note,
+        client_key: clientKey,
+      })
       .then((r) => r.data),
   confirmFindingDraft: (orgId: string, requestId: string, overrides?: Record<string, unknown>) =>
     api

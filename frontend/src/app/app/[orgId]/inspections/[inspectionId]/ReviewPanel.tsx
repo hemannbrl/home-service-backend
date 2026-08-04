@@ -1,10 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
+import {
+  enqueueCapture,
+  isOnline,
+  listCaptures,
+  newCaptureKey,
+  removeCapture,
+  subscribe,
+  type QueuedCapture,
+} from "@/lib/capture-queue";
 import { Badge, Button, Card, Input, Label } from "@/components/ui";
 import type { AIRequest, Finding } from "@/lib/types";
 
@@ -19,6 +28,7 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
   const [msg, setMsg] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [draft, setDraft] = useState<AIRequest | null>(null);
+  const [queued, setQueued] = useState<QueuedCapture[]>([]);
 
   const { data: findings } = useQuery({
     queryKey: ["findings", orgId, inspectionId],
@@ -62,10 +72,62 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
   });
 
   const draftFinding = useMutation({
-    mutationFn: () => endpoints.draftFinding(orgId, inspectionId, note),
-    onSuccess: (r) => setDraft(r),
-    onError: (e) => setMsg(toApiError(e).detail),
+    mutationFn: (vars: { note: string; key: string }) =>
+      endpoints.draftFinding(orgId, inspectionId, vars.note, vars.key),
+    onSuccess: (r, vars) => {
+      setDraft(r);
+      removeCapture(vars.key); // clears it from the offline queue if it came from there
+    },
+    onError: (e, vars) => {
+      const err = toApiError(e);
+      if (err.status === 0) {
+        // Lost signal mid-request — keep the note in the local queue to retry later.
+        enqueueCapture({
+          key: vars.key,
+          orgId,
+          inspectionId,
+          note: vars.note,
+          createdAt: Date.now(),
+        });
+        setQueued(listCaptures(inspectionId));
+      } else {
+        setMsg(err.detail);
+      }
+    },
   });
+
+  // Keep the queued list in sync, and refresh it when connectivity returns.
+  useEffect(() => {
+    const refresh = () => setQueued(listCaptures(inspectionId));
+    refresh();
+    const unsub = subscribe(refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      unsub();
+      window.removeEventListener("online", refresh);
+    };
+  }, [inspectionId]);
+
+  // Drain the offline queue one capture at a time into the review card: only when
+  // online, nothing pending, and no draft already awaiting the inspector.
+  useEffect(() => {
+    if (isOnline() && queued.length > 0 && !draft && !draftFinding.isPending) {
+      draftFinding.mutate({ note: queued[0].note, key: queued[0].key });
+    }
+  }, [queued, draft]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function capture() {
+    const trimmed = note.trim();
+    if (!trimmed) return;
+    const key = newCaptureKey();
+    if (!isOnline()) {
+      enqueueCapture({ key, orgId, inspectionId, note: trimmed, createdAt: Date.now() });
+      setQueued(listCaptures(inspectionId));
+    } else {
+      draftFinding.mutate({ note: trimmed, key });
+    }
+    setNote("");
+  }
 
   const confirmDraft = useMutation({
     mutationFn: () => endpoints.confirmFindingDraft(orgId, draft!.id),
@@ -107,17 +169,28 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
               value={note}
               onChange={(e) => setNote(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && note.trim()) draftFinding.mutate();
+                if (e.key === "Enter" && note.trim()) capture();
               }}
             />
             <Button
               variant="secondary"
-              onClick={() => draftFinding.mutate()}
+              onClick={capture}
               disabled={!note.trim() || draftFinding.isPending}
             >
-              {draftFinding.isPending ? "Drafting…" : "✨ Draft"}
+              {draftFinding.isPending ? "Drafting…" : isOnline() ? "✨ Draft" : "Queue"}
             </Button>
           </div>
+          {queued.length > 0 && (
+            <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+              {queued.length} note{queued.length === 1 ? "" : "s"} queued
+              {isOnline() ? " — syncing…" : " (offline — will sync when you reconnect)"}
+              <ul className="mt-0.5 space-y-0.5 text-amber-700/80">
+                {queued.map((c) => (
+                  <li key={c.key} className="truncate">• {c.note}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {draft && (
             <div className="mt-3 rounded-md border border-gray-200 bg-white p-3">
               <div className="flex items-center justify-between gap-2">

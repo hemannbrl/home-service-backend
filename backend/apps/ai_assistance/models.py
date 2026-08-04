@@ -43,6 +43,10 @@ class AIRequest(BaseModel):
     )
 
     kind = models.CharField(max_length=32, choices=AIRequestKind.choices)
+    # Client-supplied idempotency key. A field capture made offline is retried from
+    # a local queue when signal returns; the same key means "the same capture", so
+    # a retry returns the existing draft instead of creating a duplicate.
+    client_key = models.CharField(max_length=64, blank=True, db_index=True)
     model_name = models.CharField(max_length=100)
     prompt_version = models.CharField(max_length=32)
     input_hash = models.CharField(max_length=64)
