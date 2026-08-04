@@ -60,7 +60,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
-    await api.post("/auth/logout/");
+    // Always clear local auth state, even if the server call fails (already logged
+    // out, network blip, etc.) — logout must never reject and leave the app stuck.
+    try {
+      await api.post("/auth/logout/");
+    } catch {
+      /* ignore — local sign-out below is what matters */
+    }
     setUser(null);
   }
 
