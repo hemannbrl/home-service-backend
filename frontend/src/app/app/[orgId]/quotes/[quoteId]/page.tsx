@@ -29,6 +29,12 @@ export default function QuoteDetailPage() {
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
+  const removeLine = useMutation({
+    mutationFn: (lineItemId: string) => endpoints.removeLineItem(orgId, quoteId, lineItemId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["quote", orgId, quoteId] }),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
   const updateTax = useMutation({
     mutationFn: () => endpoints.updateQuoteTax(orgId, quoteId, tax ?? "0"),
     onSuccess: () => { setTax(null); qc.invalidateQueries({ queryKey: ["quote", orgId, quoteId] }); },
@@ -83,6 +89,19 @@ export default function QuoteDetailPage() {
                 <td className="py-2 text-right">{li.quantity}</td>
                 <td className="py-2 text-right">{li.unit_price}</td>
                 <td className="py-2 text-right">{li.line_total}</td>
+                {editable && (
+                  <td className="py-2 pl-2 text-right">
+                    <button
+                      type="button"
+                      onClick={() => removeLine.mutate(li.id)}
+                      disabled={removeLine.isPending}
+                      className="text-gray-300 transition hover:text-red-600"
+                      title="Remove line item"
+                    >
+                      ✕
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
