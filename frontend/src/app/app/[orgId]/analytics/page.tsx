@@ -27,18 +27,14 @@ export default function AnalyticsPage() {
       ]
     : [];
   const funnelMax = Math.max(1, ...funnel.map((f) => f.n));
-  // A funnel must only narrow. Real data isn't monotonic — you can send more
-  // quotes than you publish reports (a quote can cover work beyond a single
-  // report) — so clamp each bar to the running-minimum width instead of letting
-  // a later stage bulge wider than the one above it. Growth is still surfaced in
-  // the step label (▲, green) rather than a misleading ">100% drop-off".
-  let runningWidth = 100;
+  // Left-aligned horizontal bars: each stage's bar scales to the largest stage,
+  // with its step conversion alongside (▲ green when a stage grows — e.g. more
+  // quotes than reports — instead of a misleading ">100% drop-off").
   const funnelRows = funnel.map((f, i) => {
-    const width = Math.min(runningWidth, Math.max(26, (f.n / funnelMax) * 100));
-    runningWidth = width;
+    const barPct = Math.max(3, (f.n / funnelMax) * 100);
     const prev = i > 0 ? funnel[i - 1].n : null;
     const conv = prev && prev > 0 ? Math.round((f.n / prev) * 100) : null;
-    return { ...f, width, conv };
+    return { ...f, barPct, conv };
   });
 
   return (
@@ -93,33 +89,30 @@ export default function AnalyticsPage() {
         <h2 className="mb-3 font-semibold">Conversion funnel</h2>
         <Card>
           {isLoading ? (
-            <div className="space-y-2">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="mx-auto" style={{ width: `${100 - i * 20}%` }}>
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ))}
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-7 w-full" />)}
             </div>
           ) : (
-            <div>
+            <div className="space-y-3">
               {funnelRows.map((f) => {
                 const Icon = f.icon;
                 const grew = f.conv !== null && f.conv > 100;
                 return (
-                  <div key={f.label}>
-                    {f.conv !== null && (
-                      <div className={`py-1 text-center text-xs font-medium ${grew ? "text-emerald-600" : "text-gray-400"}`}>
-                        {grew ? "▲" : "▼"} {f.conv}%
-                      </div>
-                    )}
-                    <div
-                      className="mx-auto flex items-center justify-between gap-4 overflow-hidden rounded-lg bg-brand px-4 py-3 text-white shadow-soft"
-                      style={{ width: `${f.width}%` }}
-                    >
-                      <span className="flex items-center gap-2 truncate text-sm font-medium">
-                        <Icon className="h-4 w-4 shrink-0 opacity-80" /> {f.label}
-                      </span>
-                      <span className="shrink-0 text-lg font-semibold tabular-nums">{f.n}</span>
+                  <div key={f.label} className="flex items-center gap-3">
+                    <div className="flex w-36 shrink-0 items-center gap-2 text-sm text-gray-600">
+                      <Icon className="h-4 w-4 shrink-0 text-gray-400" />
+                      <span className="truncate">{f.label}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="h-7 rounded-md bg-brand shadow-soft" style={{ width: `${f.barPct}%` }} />
+                    </div>
+                    <div className="w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-gray-900">{f.n}</div>
+                    <div className="w-16 shrink-0 text-right text-xs font-medium">
+                      {f.conv !== null && (
+                        <span className={grew ? "text-emerald-600" : "text-gray-400"}>
+                          {grew ? "▲" : "▼"} {f.conv}%
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
