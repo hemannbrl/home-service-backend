@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Clock, MapPin, ArrowRight } from "lucide-react";
 import { endpoints } from "@/lib/endpoints";
+import { inspectionStatusLabel, inspectionStatusTone } from "@/lib/inspection-status";
 import { toApiError } from "@/lib/api";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Skeleton } from "@/components/ui";
 import { useToast } from "@/components/toast";
@@ -104,7 +105,7 @@ export default function SchedulePage() {
                         <option key={m.user_id} value={m.user_id}>{m.user_name || m.user_email}</option>
                       ))}
                     </Select>
-                    <Badge status={i.status}>{i.status.replace("_", " ")}</Badge>
+                    <Badge tone={inspectionStatusTone(i.status)}>{inspectionStatusLabel(i.status)}</Badge>
                     <button onClick={() => setEditing(i)} className="text-sm text-gray-500 hover:text-brand">Reschedule</button>
                     <Link href={`/app/${orgId}/inspections/${i.id}`} className="text-gray-300 hover:text-brand"><ArrowRight className="h-4 w-4" /></Link>
                   </div>

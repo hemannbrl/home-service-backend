@@ -15,7 +15,7 @@ export const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
-  xsrfCookieName: "csrftoken",
+  xsrfCookieName: "hsi_csrftoken",
   xsrfHeaderName: "X-CSRFToken",
   // Axios v1 omits the XSRF header on cross-origin requests unless this is set.
   // The SPA and API run on different ports in dev (and possibly in prod), so the

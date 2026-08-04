@@ -23,8 +23,28 @@ def on_inspection_published(sender, inspection_id, **kwargs):
     inspection = Inspection.objects.filter(id=inspection_id).first()
     if inspection is None:
         return
+
+    # Prefer the report the inspector already generated + reviewed: send THAT one
+    # (email + quote) rather than rendering a fresh duplicate. The send-to-client
+    # gate guarantees a reviewed report exists on that path; other publish paths
+    # fall back to generating one and auto-sending it.
+    from django.db import transaction
+
+    from .models import ReportStatus
+    from .services.publish_report import latest_reviewable_report
+    from .tasks import finalize_report_send
+
+    reviewed = latest_reviewable_report(
+        inspection_id=inspection.id, organization_id=inspection.organization_id
+    )
+    if reviewed is not None and reviewed.status == ReportStatus.READY and reviewed.reviewed_at is not None:
+        if not reviewed.auto_send:
+            reviewed.auto_send = True
+            reviewed.save(update_fields=["auto_send", "updated_at"])
+        transaction.on_commit(lambda: finalize_report_send.delay(str(reviewed.id)))
+        return
+
     try:
-        # Publishing an inspection is the "send to client" action — auto-send the report.
         generate_report(
             GenerateReportCommand(
                 organization_id=inspection.organization_id,

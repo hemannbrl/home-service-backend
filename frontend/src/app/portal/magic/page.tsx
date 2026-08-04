@@ -15,6 +15,7 @@ export default function MagicVerifyPage() {
     if (ran.current) return; // single-use token — don't double-consume under StrictMode
     ran.current = true;
     const token = new URLSearchParams(window.location.search).get("token");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional guarded one-shot / server-state sync
     if (!token) { setError("This sign-in link is invalid."); return; }
     endpoints
       .verifyMagicLink(token)

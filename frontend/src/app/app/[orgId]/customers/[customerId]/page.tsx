@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Mail, Phone, Home, ClipboardCheck, ReceiptText, Plus, ArrowRight, ArrowLeft } from "lucide-react";
 import { endpoints } from "@/lib/endpoints";
+import { inspectionStatusLabel, inspectionStatusTone } from "@/lib/inspection-status";
 import { toApiError } from "@/lib/api";
 import { Badge, Button, Card, Field, PageHeader, Select, Skeleton } from "@/components/ui";
 import { Callout } from "@/components/callout";
@@ -80,7 +81,7 @@ export default function CustomerHubPage() {
                 {inspections.data!.map((i) => (
                   <Link key={i.id} href={`/app/${orgId}/inspections/${i.id}`} className="group flex items-center justify-between px-5 py-3.5 transition hover:bg-gray-50">
                     <div><div className="font-medium text-gray-900">{i.reference}</div><div className="text-sm text-gray-500">{i.property_address}</div></div>
-                    <div className="flex items-center gap-3"><Badge status={i.status}>{i.status.replace("_", " ")}</Badge><ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-brand" /></div>
+                    <div className="flex items-center gap-3"><Badge tone={inspectionStatusTone(i.status)}>{inspectionStatusLabel(i.status)}</Badge><ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-brand" /></div>
                   </Link>
                 ))}
               </Card>

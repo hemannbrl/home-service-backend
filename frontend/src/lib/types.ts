@@ -213,6 +213,7 @@ export type Report = {
   repair_items?: RepairItem[];
   generated_at: string | null;
   published_at: string | null;
+  reviewed_at: string | null;
   public_expires_at: string | null;
   public_revoked: boolean;
   created_at: string;

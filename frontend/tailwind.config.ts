@@ -8,19 +8,21 @@ const config: Config = {
         sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
+        // Deep navy — reads established, trustworthy, and professional (vs. the
+        // brighter startup indigo). Suits a mature trades / inspector audience.
         brand: {
-          DEFAULT: "#4f46e5",
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-          dark: "#4338ca",
+          DEFAULT: "#1e3a5f",
+          50: "#f1f5f9",
+          100: "#e2e8f0",
+          200: "#c7d5e3",
+          300: "#9db4ca",
+          400: "#5f7d9e",
+          500: "#3b587a",
+          600: "#294663",
+          700: "#1e3a5f",
+          800: "#172c47",
+          900: "#101f33",
+          dark: "#152538",
         },
       },
       boxShadow: {
@@ -29,16 +31,18 @@ const config: Config = {
         lift: "0 8px 24px rgb(16 24 40 / 0.10)",
       },
       borderRadius: {
-        xl: "0.75rem",
-        "2xl": "1rem",
+        // Slightly tighter, less playful corners for a more solid, serious feel.
+        xl: "0.625rem",
+        "2xl": "0.8125rem",
       },
       keyframes: {
-        "fade-in": { from: { opacity: "0", transform: "translateY(4px)" }, to: { opacity: "1", transform: "translateY(0)" } },
-        "slide-up": { from: { opacity: "0", transform: "translateY(12px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        // Calmer, smaller motion — subtle, not bouncy.
+        "fade-in": { from: { opacity: "0", transform: "translateY(2px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        "slide-up": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "translateY(0)" } },
       },
       animation: {
-        "fade-in": "fade-in 0.2s ease-out",
-        "slide-up": "slide-up 0.25s ease-out",
+        "fade-in": "fade-in 0.15s ease-out",
+        "slide-up": "slide-up 0.18s ease-out",
       },
     },
   },

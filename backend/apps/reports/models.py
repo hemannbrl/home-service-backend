@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 from shared.models import BaseModel
@@ -41,6 +42,14 @@ class Report(BaseModel):
 
     generated_at = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
+
+    # The inspector must review the rendered report before it can be sent to the
+    # client; this records that review (a small quality/liability trail).
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="reviewed_reports",
+    )
 
     class Meta:
         ordering = ["-version"]

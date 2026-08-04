@@ -22,6 +22,7 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const uid = p.get("uid"), token = p.get("token");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional guarded one-shot / server-state sync
     if (uid && token) setCreds({ uid, token });
   }, []);
 

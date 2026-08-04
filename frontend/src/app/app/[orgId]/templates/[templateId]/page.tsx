@@ -47,6 +47,7 @@ export default function TemplateDetailPage() {
 
   useEffect(() => {
     if (version) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional guarded one-shot / server-state sync
       setSchema(version.schema ?? { sections: [] });
       setActiveVersionId(version.id);
     }

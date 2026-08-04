@@ -26,6 +26,7 @@ from apps.notifications.models import OutboxEvent
 from apps.properties.models import Property
 from apps.quotes.models import Quote
 from apps.reports.models import Report, ReportStatus
+from tests.integration._helpers import review_ready_report
 
 pytestmark = pytest.mark.django_db
 
@@ -72,6 +73,7 @@ def test_one_click_send_publishes_report_and_creates_quote(
 
     api_client.force_authenticate(owner)
     with django_capture_on_commit_callbacks(execute=True):
+        review_ready_report(org, inspection)
         resp = api_client.post(f"/api/v1/organizations/{org.id}/inspections/{inspection.id}/send/")
     assert resp.status_code == 200
 
@@ -118,6 +120,7 @@ def test_report_two_way_messaging(
     ))
     api_client.force_authenticate(owner)
     with django_capture_on_commit_callbacks(execute=True):
+        review_ready_report(org, inspection)
         api_client.post(f"/api/v1/organizations/{org.id}/inspections/{inspection.id}/send/")
 
     report = Report.objects.get(inspection=inspection)

@@ -13,6 +13,7 @@ from apps.inspections.services.create_inspection import (
 )
 from apps.inspections.services.save_response import SaveResponseCommand, save_response
 from apps.properties.models import Property
+from tests.integration._helpers import review_ready_report
 
 pytestmark = pytest.mark.django_db
 
@@ -32,6 +33,7 @@ def test_analytics_summary(api_client, make_user, make_org, django_capture_on_co
     save_response(SaveResponseCommand(inspection_id=insp.id, organization_id=org.id, field_key="ok", value=True))
     api_client.force_authenticate(owner)
     with django_capture_on_commit_callbacks(execute=True):
+        review_ready_report(org, insp)
         api_client.post(f"/api/v1/organizations/{org.id}/inspections/{insp.id}/send/")
 
     a = api_client.get(f"/api/v1/organizations/{org.id}/analytics/").json()

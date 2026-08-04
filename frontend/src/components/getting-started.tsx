@@ -9,19 +9,17 @@ import { Card } from "./ui";
 /** A first-run checklist that guides a new org through initial setup. */
 export function GettingStarted({ orgId }: { orgId: string }) {
   const customers = useQuery({ queryKey: ["customers", orgId, ""], queryFn: () => endpoints.listCustomers(orgId) });
-  const properties = useQuery({ queryKey: ["properties", orgId, ""], queryFn: () => endpoints.listProperties(orgId) });
   const templates = useQuery({ queryKey: ["templates", orgId], queryFn: () => endpoints.listTemplates(orgId) });
   const inspections = useQuery({ queryKey: ["inspections", orgId], queryFn: () => endpoints.listInspections(orgId) });
 
   const base = `/app/${orgId}`;
   const steps = [
     { label: "Add a customer", href: `${base}/customers`, done: (customers.data?.length ?? 0) > 0 },
-    { label: "Add a property", href: `${base}/properties`, done: (properties.data?.length ?? 0) > 0 },
     { label: "Create & publish a template", href: `${base}/templates`, done: (templates.data ?? []).some((t) => t.versions.some((v) => v.status === "published")) },
     { label: "Run your first inspection", href: `${base}/inspections`, done: (inspections.data?.length ?? 0) > 0 },
   ];
 
-  const loading = customers.isLoading || properties.isLoading || templates.isLoading || inspections.isLoading;
+  const loading = customers.isLoading || templates.isLoading || inspections.isLoading;
   const doneCount = steps.filter((s) => s.done).length;
   if (loading || doneCount === steps.length) return null; // hide once complete
 

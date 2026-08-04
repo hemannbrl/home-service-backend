@@ -15,6 +15,7 @@ from apps.inspections.services.create_inspection import (
 )
 from apps.inspections.services.save_response import SaveResponseCommand, save_response
 from apps.properties.models import Property
+from tests.integration._helpers import review_ready_report
 
 pytestmark = pytest.mark.django_db
 
@@ -51,6 +52,7 @@ def test_portal_hidden_until_verified(api_client, make_user, make_org, django_ca
     save_response(SaveResponseCommand(inspection_id=inspection.id, organization_id=org.id, field_key="ok", value=True))
     api_client.force_authenticate(inspector)
     with django_capture_on_commit_callbacks(execute=True):
+        review_ready_report(org, inspection)
         api_client.post(f"/api/v1/organizations/{org.id}/inspections/{inspection.id}/send/")
 
     client = make_user(email=email, email_verified=False)  # unverified

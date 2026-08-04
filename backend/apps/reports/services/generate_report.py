@@ -13,7 +13,18 @@ from shared.exceptions import ConflictError, NotFound
 from ..models import Report, ReportStatus
 from ..snapshot import build_snapshot, render_html
 
-_GENERATABLE = {InspectionStatus.APPROVED, InspectionStatus.PUBLISHED}
+# A report/PDF can be generated at any point to preview the current answers +
+# findings — even a brand-new draft (produces a sparse preview). Only a cancelled
+# inspection has nothing to report.
+_GENERATABLE = {
+    InspectionStatus.DRAFT,
+    InspectionStatus.SCHEDULED,
+    InspectionStatus.IN_PROGRESS,
+    InspectionStatus.SUBMITTED,
+    InspectionStatus.UNDER_REVIEW,
+    InspectionStatus.APPROVED,
+    InspectionStatus.PUBLISHED,
+}
 
 
 @dataclass(frozen=True)
@@ -36,7 +47,7 @@ def generate_report(command: GenerateReportCommand) -> Report:
     if inspection is None:
         raise NotFound("Inspection not found.")
     if inspection.status not in _GENERATABLE:
-        raise ConflictError("Only approved inspections can generate a report.")
+        raise ConflictError("Start the inspection before generating a report.")
 
     last = Report.objects.filter(inspection=inspection).order_by("-version").first()
 

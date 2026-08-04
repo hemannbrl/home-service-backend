@@ -25,9 +25,13 @@ class InspectionReportsView(TenantAPIView):
         return self.paginated(reports, ReportSerializer)
 
     def post(self, request, organization_id, inspection_id):
+        # Explicit "Generate PDF" always builds a fresh version so it reflects the
+        # current answers + findings (auto-generation on publish stays idempotent).
         report = generate_report(
             GenerateReportCommand(
-                organization_id=self.organization.id, inspection_id=inspection_id
+                organization_id=self.organization.id,
+                inspection_id=inspection_id,
+                regenerate=True,
             )
         )
         return Response(ReportSerializer(report).data, status=status.HTTP_201_CREATED)
@@ -123,5 +127,19 @@ class ReportRevokeView(TenantAPIView):
     def post(self, request, organization_id, report_id):
         report = revoke_public_access(
             report_id=report_id, organization_id=self.organization.id
+        )
+        return Response(ReportSerializer(report).data)
+
+
+class ReportReviewView(TenantAPIView):
+    """Record that the inspector reviewed this report (gates Send to client)."""
+
+    required_permission = "inspection.view"
+
+    def post(self, request, organization_id, report_id):
+        from ..services.publish_report import mark_report_reviewed
+
+        report = mark_report_reviewed(
+            report_id=report_id, organization_id=self.organization.id, user_id=request.user.id
         )
         return Response(ReportSerializer(report).data)

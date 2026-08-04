@@ -96,11 +96,15 @@ export default function CustomersPage() {
             <EmptyState icon={<Users className="h-6 w-6" />} title={q ? "No matches" : "No customers yet"} description={q ? "Try a different search." : "Add your first customer using the form."} />
           ) : (
             <Card className="divide-y divide-gray-100 p-0">
-              {customers!.map((c) => (
+              {[...customers!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((c) => (
                 <div key={c.id} className="group flex items-center gap-2 px-5 py-3.5">
                   <Link href={`/app/${orgId}/customers/${c.id}`} className="min-w-0 flex-1">
-                    <div className="font-medium text-gray-900 group-hover:text-brand">{c.name}</div>
-                    <div className="text-sm text-gray-500">{[c.email, c.phone].filter(Boolean).join(" · ") || "No contact details"}</div>
+                    <div className="truncate font-medium text-gray-900 group-hover:text-brand">{c.name}</div>
+                    <div className="truncate text-sm text-gray-500">{[c.email, c.phone].filter(Boolean).join(" · ") || "No contact details"}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-400">
+                      {c.preferred_contact_method && <span className="capitalize">Prefers {c.preferred_contact_method}</span>}
+                      {c.notes && <span className="truncate">· {c.notes}</span>}
+                    </div>
                   </Link>
                   <button onClick={() => setEditing(c)} className="rounded-lg p-2 text-gray-400 opacity-0 transition hover:bg-gray-100 hover:text-brand group-hover:opacity-100" title="Edit">
                     <Pencil className="h-4 w-4" />
