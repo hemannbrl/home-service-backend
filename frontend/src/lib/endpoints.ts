@@ -187,6 +187,18 @@ export const endpoints = {
     api
       .post<Finding>(`${org(orgId)}/ai/requests/${requestId}/confirm-finding/`, { overrides })
       .then((r) => r.data),
+  rewriteFinding: (orgId: string, inspectionId: string, title: string, note: string) =>
+    api
+      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/rewrite-finding/`, { title, note })
+      .then((r) => r.data),
+  homeownerNarrative: (orgId: string, inspectionId: string) =>
+    api
+      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/homeowner-narrative/`)
+      .then((r) => r.data),
+  parseIntake: (orgId: string, text: string) =>
+    api.post<AIRequest>(`${org(orgId)}/ai/parse-intake/`, { text }).then((r) => r.data),
+  draftMarketing: (orgId: string, goal: string) =>
+    api.post<AIRequest>(`${org(orgId)}/ai/draft-marketing/`, { goal }).then((r) => r.data),
   generateTemplate: (orgId: string, prompt: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/generate-template/`, { prompt }).then((r) => r.data),
   confirmTemplate: (orgId: string, requestId: string) =>

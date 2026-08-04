@@ -18,6 +18,17 @@ export default function CustomersPage() {
   const toast = useToast();
   const [q, setQ] = useState("");
   const [form, setForm] = useState({ name: "", address: "", email: "", phone: "" });
+  const [intakeText, setIntakeText] = useState("");
+  const parseIntake = useMutation({
+    mutationFn: () => endpoints.parseIntake(orgId, intakeText),
+    onSuccess: (r) =>
+      setForm((f) => ({
+        name: r.output_json.name || f.name,
+        address: r.output_json.address || f.address,
+        email: r.output_json.email || f.email,
+        phone: r.output_json.phone || f.phone,
+      })),
+  });
 
   const { data: customers, isLoading } = useQuery({
     queryKey: ["customers", orgId, q],
@@ -120,6 +131,26 @@ export default function CustomersPage() {
 
         <Card className="h-fit">
           <h2 className="mb-4 flex items-center gap-2 font-semibold"><Plus className="h-4 w-4 text-brand" /> New customer</h2>
+
+          <div className="mb-4 rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3">
+            <label className="mb-1 block text-sm font-medium text-gray-700">Paste a request — AI fills the form</label>
+            <textarea
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              rows={2}
+              placeholder="e.g. Hi, this is Jane Nguyen at 12 Oak St, reach me at 555-0142 or jane@x.com"
+              value={intakeText}
+              onChange={(e) => setIntakeText(e.target.value)}
+            />
+            <Button
+              variant="secondary"
+              className="mt-1 w-full"
+              onClick={() => parseIntake.mutate()}
+              disabled={!intakeText.trim() || parseIntake.isPending}
+            >
+              {parseIntake.isPending ? "Parsing…" : "✨ Parse & fill"}
+            </Button>
+          </div>
+
           <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
             <Field label="Name" htmlFor="name"><Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required placeholder="Jane Homeowner" /></Field>
             <Field label="Property address" htmlFor="address"><Input id="address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required placeholder="123 Main St" /></Field>

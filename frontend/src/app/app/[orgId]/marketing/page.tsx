@@ -19,6 +19,15 @@ export default function MarketingPage() {
   const [segment, setSegment] = useState("all");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [goal, setGoal] = useState("");
+  const draft = useMutation({
+    mutationFn: () => endpoints.draftMarketing(orgId, goal),
+    onSuccess: (r) => {
+      if (r.output_json.subject) setSubject(r.output_json.subject);
+      if (r.output_json.body) setBody(r.output_json.body);
+    },
+    onError: (e) => toast.notify(toApiError(e).detail, "error"),
+  });
 
   const campaigns = useQuery({ queryKey: ["campaigns", orgId], queryFn: () => endpoints.listCampaigns(orgId) });
 
@@ -35,6 +44,22 @@ export default function MarketingPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-2 h-fit">
           <h2 className="mb-4 flex items-center gap-2 font-semibold"><Megaphone className="h-4 w-4 text-brand" /> New campaign</h2>
+
+          <div className="mb-4 rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3">
+            <label className="mb-1 block text-sm font-medium text-gray-700">Draft with AI — describe the goal</label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="e.g. win back customers we haven't seen in a year"
+                value={goal}
+                onChange={(e) => setGoal(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && goal.trim()) draft.mutate(); }}
+              />
+              <Button variant="secondary" onClick={() => draft.mutate()} disabled={!goal.trim() || draft.isPending}>
+                {draft.isPending ? "Drafting…" : "✨ Draft"}
+              </Button>
+            </div>
+          </div>
+
           <form onSubmit={(e) => { e.preventDefault(); if (subject && body) send.mutate(); }} className="space-y-4">
             <Field label="Send to">
               <Select value={segment} onChange={(e) => setSegment(e.target.value)}>
