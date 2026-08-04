@@ -96,6 +96,64 @@ def build_rewrite_finding_prompt(title: str, note: str) -> str:
     )
 
 
+# --- Suggest quote line items from findings ---------------------------------
+QUOTE_SUGGEST_PROMPT_VERSION = "quote-suggest-v1"
+
+QUOTE_SUGGEST_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "line_items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "finding_id": {"type": "string"},
+                    "catalog_sku": {"type": "string"},
+                    "quantity": {"type": "number"},
+                    "description": {"type": "string"},
+                },
+                "required": ["finding_id", "catalog_sku"],
+            },
+        }
+    },
+    "required": ["line_items"],
+}
+
+
+def build_quote_suggest_prompt(context) -> str:
+    """Ask the model to map findings to catalog services. It never sets prices —
+    it only picks a catalog SKU and a quantity; the real price comes from the
+    catalog when the quote is built."""
+    lines = ["Findings that may need follow-up work (id | severity | category | title):"]
+    for f in context.findings:
+        lines.append(f"- {f.id} | {f.severity} | {f.category or '-'} | {f.title}")
+    lines.append("")
+    lines.append("Available catalog services (sku | name | maps-to finding category):")
+    for c in context.catalog:
+        lines.append(f"- {c.sku or '(no sku)'} | {c.name} | {c.finding_category or '-'}")
+    lines.append("")
+    lines.append(
+        "For each finding that warrants paid repair work, pick the single best "
+        "matching catalog service by sku and a sensible quantity (default 1). Only "
+        "reference finding ids and catalog skus listed above — never invent either, "
+        "and do not set prices. Skip informational findings that need no work."
+    )
+    return "\n".join(lines)
+
+
+# --- Homeowner-friendly report narrative ------------------------------------
+HOMEOWNER_NARRATIVE_PROMPT_VERSION = "homeowner-narrative-v1"
+
+HOMEOWNER_NARRATIVE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "narrative": {"type": "string"},
+        "whats_urgent": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["narrative"],
+}
+
+
 def build_inspection_facts(inspection) -> str:
     """Serialize the human-entered facts of an inspection into a prompt body."""
     lines: list[str] = []

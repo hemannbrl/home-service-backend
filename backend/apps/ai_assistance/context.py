@@ -7,7 +7,7 @@ outside the inspection) and makes actions trivially unit-testable.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from apps.inspections.models import Inspection
@@ -20,6 +20,7 @@ class InspectionContext:
 
     inspection: Inspection
     findings: list
+    catalog: list = field(default_factory=list)  # populated only when needed (quotes)
 
     @property
     def organization_id(self) -> UUID:
@@ -29,8 +30,14 @@ class InspectionContext:
     def valid_finding_ids(self) -> set[str]:
         return {str(f.id) for f in self.findings}
 
+    @property
+    def catalog_by_sku(self) -> dict:
+        return {c.sku: c for c in self.catalog if c.sku}
 
-def build_inspection_context(*, organization_id: UUID, inspection_id: UUID) -> InspectionContext:
+
+def build_inspection_context(
+    *, organization_id: UUID, inspection_id: UUID, with_catalog: bool = False
+) -> InspectionContext:
     inspection = (
         Inspection.objects.filter(id=inspection_id, organization_id=organization_id)
         .prefetch_related("findings", "responses")
@@ -39,4 +46,13 @@ def build_inspection_context(*, organization_id: UUID, inspection_id: UUID) -> I
     )
     if inspection is None:
         raise NotFound("Inspection not found.")
-    return InspectionContext(inspection=inspection, findings=list(inspection.findings.all()))
+    catalog: list = []
+    if with_catalog:
+        from apps.quotes.models import CatalogItem
+
+        catalog = list(
+            CatalogItem.objects.filter(organization_id=organization_id, is_active=True)
+        )
+    return InspectionContext(
+        inspection=inspection, findings=list(inspection.findings.all()), catalog=catalog
+    )

@@ -10,6 +10,8 @@ class AIRequestKind(models.TextChoices):
     GROUP_FINDINGS = "group_findings", "Group findings"
     FINDING_FROM_NOTE = "finding_from_note", "Finding from note"
     REWRITE_FINDING = "rewrite_finding", "Rewrite finding"
+    QUOTE_SUGGEST = "quote_suggest", "Suggest quote from findings"
+    HOMEOWNER_NARRATIVE = "homeowner_narrative", "Homeowner-friendly narrative"
 
 
 class AIRequest(BaseModel):
