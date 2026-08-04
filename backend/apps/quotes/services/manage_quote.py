@@ -193,37 +193,5 @@ def _editable_quote(quote_id: UUID, organization_id: UUID) -> Quote:
     return quote
 
 
-@transaction.atomic
-def create_quote_from_inspection(*, organization_id: UUID, inspection_id: UUID) -> Quote:
-    """FLOW-5: draft a quote for an inspection's customer, seeded from findings.
-
-    Idempotent per inspection — returns the existing quote if one was already made.
-    """
-    inspection = Inspection.objects.filter(
-        id=inspection_id, organization_id=organization_id
-    ).select_related("customer").prefetch_related("findings").first()
-    if inspection is None:
-        raise NotFound("Inspection not found.")
-
-    existing = Quote.objects.filter(inspection=inspection).first()
-    if existing is not None:
-        return existing
-
-    quote = Quote.objects.create(
-        organization_id=organization_id,
-        customer=inspection.customer,
-        inspection=inspection,
-        number=_next_number(organization_id),
-    )
-    for i, finding in enumerate(inspection.findings.all()):
-        description = finding.recommended_action or finding.title
-        QuoteLineItem.objects.create(
-            quote=quote,
-            finding=finding,
-            description=description[:255],
-            quantity=Decimal("1"),
-            unit_price=Decimal("0.00"),
-            line_total=Decimal("0.00"),
-            display_order=i,
-        )
-    return quote
+# (create_quote_from_inspection removed — the quote is now built explicitly by the
+# inspector in the inspection's Quote section, never auto-created from a report send.)

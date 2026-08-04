@@ -187,14 +187,6 @@ export const endpoints = {
     api
       .post<Finding>(`${org(orgId)}/ai/requests/${requestId}/confirm-finding/`, { overrides })
       .then((r) => r.data),
-  suggestQuote: (orgId: string, inspectionId: string) =>
-    api
-      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/suggest-quote/`)
-      .then((r) => r.data),
-  confirmQuoteSuggestion: (orgId: string, requestId: string) =>
-    api
-      .post<Quote>(`${org(orgId)}/ai/requests/${requestId}/confirm-quote/`)
-      .then((r) => r.data),
   generateTemplate: (orgId: string, prompt: string) =>
     api.post<AIRequest>(`${org(orgId)}/ai/generate-template/`, { prompt }).then((r) => r.data),
   confirmTemplate: (orgId: string, requestId: string) =>
