@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.db import IntegrityError
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
@@ -50,17 +51,23 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"].lower()
-        if User.objects.filter(email=email).exists():
-            raise ConflictError("An account with this email already exists.")
-        user = User.objects.create_user(
-            email=email,
-            password=serializer.validated_data["password"],
-            full_name=serializer.validated_data.get("full_name", ""),
-        )
+        # Rely on the unique-email constraint rather than a check-then-create, so two
+        # concurrent signups can't both pass an existence check and 500 on the insert.
+        try:
+            user = User.objects.create_user(
+                email=email,
+                password=serializer.validated_data["password"],
+                full_name=serializer.validated_data.get("full_name", ""),
+            )
+        except IntegrityError as exc:
+            raise ConflictError("An account with this email already exists.") from exc
+
         from apps.accounts.services.email_verify import send_verification_email
 
         send_verification_email(user)
-        login(request, user)
+        # No authenticate() call here set a backend, so name it explicitly (keeps
+        # working if a second auth backend is ever configured).
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -110,7 +117,7 @@ class AcceptInviteView(APIView):
                 full_name=request.data.get("full_name", ""),
             )
         )
-        login(request, membership.user)
+        login(request, membership.user, backend="django.contrib.auth.backends.ModelBackend")
         return Response(
             {"user": UserSerializer(membership.user).data, "organization": str(membership.organization_id)}
         )
