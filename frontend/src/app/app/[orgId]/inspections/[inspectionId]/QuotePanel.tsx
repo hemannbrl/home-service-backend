@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui";
+import { useToast } from "@/components/toast";
 import { quoteStatusLabel } from "@/lib/quote-status";
 
 /** The quote for THIS inspection, managed inline. Line items here become the
@@ -21,6 +22,7 @@ export function QuotePanel({
   locked: boolean;
 }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const [msg, setMsg] = useState<string | null>(null);
   const [line, setLine] = useState({ catalog_item: "", description: "", quantity: "1", unit_price: "0.00" });
   const [tax, setTax] = useState<string | null>(null);
@@ -50,11 +52,21 @@ export function QuotePanel({
     onSuccess: () => { setLine({ catalog_item: "", description: "", quantity: "1", unit_price: "0.00" }); refetch(); },
     onError: fail,
   });
+  const saved = () => {
+    qc.invalidateQueries({ queryKey: ["quotes", orgId] }); // reflect on the Quotes page
+    toast.notify("Quote saved — it's on the Quotes page.", "success");
+  };
   const saveTax = useMutation({
     mutationFn: () => endpoints.updateQuoteTax(orgId, quote!.id, tax ?? "0"),
-    onSuccess: () => { setTax(null); refetch(); },
+    onSuccess: () => { setTax(null); refetch(); saved(); },
     onError: fail,
   });
+  // The quote persists as you edit it (each line item + tax); "Save quote" commits
+  // any pending tax change and confirms it's saved / visible on the Quotes page.
+  function saveQuote() {
+    if (tax !== null && tax !== quote?.tax_rate) saveTax.mutate();
+    else saved();
+  }
   const send = useMutation({
     mutationFn: () => endpoints.sendQuote(orgId, quote!.id),
     onSuccess: (q) => { setMsg(q.public_url ? `Quote sent — client link: ${q.public_url}` : "Quote sent."); refetch(); },
@@ -123,24 +135,15 @@ export function QuotePanel({
 
           {canEdit && (
             <div className="mt-4 space-y-4 border-t border-gray-100 pt-4">
-              {/* Editable tax rate (draft only) */}
-              <div className="flex items-end gap-2">
-                <div className="w-40">
-                  <Label htmlFor="tax">Tax rate (0–1)</Label>
-                  <Input
-                    id="tax"
-                    value={tax ?? quote.tax_rate}
-                    onChange={(e) => setTax(e.target.value)}
-                    placeholder="0.08"
-                  />
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => saveTax.mutate()}
-                  disabled={saveTax.isPending || tax === null || tax === quote.tax_rate}
-                >
-                  Apply tax
-                </Button>
+              {/* Editable tax rate (draft only) — committed on Save */}
+              <div className="w-40">
+                <Label htmlFor="tax">Tax rate (0–1)</Label>
+                <Input
+                  id="tax"
+                  value={tax ?? quote.tax_rate}
+                  onChange={(e) => setTax(e.target.value)}
+                  placeholder="0.08"
+                />
               </div>
 
               {/* Add line item — from catalog or custom */}
@@ -189,12 +192,21 @@ export function QuotePanel({
                 )}
               </form>
 
-              <Button
-                onClick={() => send.mutate()}
-                disabled={send.isPending || quote.line_items.length === 0}
-              >
-                Send quote to client
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={saveQuote} disabled={saveTax.isPending}>
+                  {saveTax.isPending ? "Saving…" : "Save quote"}
+                </Button>
+                <Button
+                  onClick={() => send.mutate()}
+                  disabled={send.isPending || quote.line_items.length === 0}
+                >
+                  Send quote to client
+                </Button>
+              </div>
+              <p className="text-[11px] text-gray-400">
+                <strong>Save</strong> keeps it as a draft on the Quotes page. <strong>Send</strong> emails the client a
+                secure approve/decline link.
+              </p>
             </div>
           )}
         </>

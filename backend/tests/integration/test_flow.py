@@ -52,7 +52,7 @@ def test_intake_creates_customer_and_property(make_user, make_org):
     assert Property.objects.filter(organization=org, address_line1="1 Main St").exists()
 
 
-def test_one_click_send_publishes_report_and_creates_quote(
+def test_one_click_send_publishes_report(
     api_client, make_user, make_org, django_capture_on_commit_callbacks, mailoutbox
 ):
     owner = make_user()
@@ -84,9 +84,9 @@ def test_one_click_send_publishes_report_and_creates_quote(
     assert report.status == ReportStatus.PUBLISHED  # auto-published
     assert report.public_token_hash                 # homeowner has a link
 
-    quote = Quote.objects.get(inspection=inspection)  # auto-created
-    assert quote.customer_id == customer.id
-    assert quote.line_items.count() == 1              # seeded from the finding
+    # Sending the report no longer creates a quote — the quote is a separate
+    # deliverable the inspector builds and sends from the inspection's Quote section.
+    assert not Quote.objects.filter(inspection=inspection).exists()
 
     # Homeowner received the report email.
     assert any(m.to == ["jane@x.com"] for m in mailoutbox)

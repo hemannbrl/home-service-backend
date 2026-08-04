@@ -5,13 +5,14 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
-import { Badge, Button, Card, Input } from "@/components/ui";
+import { Badge, Button, Card, Input, Label } from "@/components/ui";
 import { quoteStatusLabel } from "@/lib/quote-status";
 
 export default function QuoteDetailPage() {
   const { orgId, quoteId } = useParams<{ orgId: string; quoteId: string }>();
   const qc = useQueryClient();
   const [line, setLine] = useState({ description: "", quantity: "1", unit_price: "0.00" });
+  const [tax, setTax] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const { data: quote } = useQuery({
@@ -25,6 +26,12 @@ export default function QuoteDetailPage() {
       setLine({ description: "", quantity: "1", unit_price: "0.00" });
       qc.invalidateQueries({ queryKey: ["quote", orgId, quoteId] });
     },
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  const updateTax = useMutation({
+    mutationFn: () => endpoints.updateQuoteTax(orgId, quoteId, tax ?? "0"),
+    onSuccess: () => { setTax(null); qc.invalidateQueries({ queryKey: ["quote", orgId, quoteId] }); },
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
@@ -111,6 +118,20 @@ export default function QuoteDetailPage() {
             <Input placeholder="Unit price" value={line.unit_price} onChange={(e) => setLine({ ...line, unit_price: e.target.value })} />
             <Button type="submit" className="md:col-span-4" disabled={addLine.isPending}>Add</Button>
           </form>
+
+          <div className="mt-4 flex items-end gap-2 border-t border-gray-100 pt-4">
+            <div className="w-40">
+              <Label htmlFor="tax">Tax rate (0–1)</Label>
+              <Input id="tax" value={tax ?? quote.tax_rate} onChange={(e) => setTax(e.target.value)} placeholder="0.08" />
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => updateTax.mutate()}
+              disabled={updateTax.isPending || tax === null || tax === quote.tax_rate}
+            >
+              Update tax
+            </Button>
+          </div>
         </Card>
       )}
 
