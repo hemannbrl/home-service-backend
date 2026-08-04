@@ -1,13 +1,11 @@
 # Screenshots
 
-Drop PNGs here with these names (referenced by the top-level README):
+Images referenced by the top-level README:
 
-- `01-workspace.png` — inspection workspace (findings + generate PDF + review + send)
-- `02-dashboard.png` — dashboard with stat tiles
-- `03-analytics.png` — conversion funnel + reviews
-- `04-report.png` — client-facing report (public link)
-- `05-inspections.png` — inspections list
-- `06-templates.png` — templates gallery
-- `07-quote.png` — quote detail
+- `01-dashboard.png` — dashboard with stat tiles
+- `02-inspections.png` — inspections list
+- `03-templates.png` — templates gallery
+- `04-customers.png` — customers list
 
+To add more, drop a PNG here and reference it from the top-level `README.md`.
 Capture at 1440px width, light mode, on the demo org so no personal data shows.

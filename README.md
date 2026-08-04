@@ -13,20 +13,11 @@ TypeScript frontend, on PostgreSQL, Celery, and Redis.
 
 ## Screenshots
 
-| Inspection workspace | Dashboard |
+| Dashboard | Inspections |
 | --- | --- |
-| ![Inspection workspace](docs/screenshots/01-workspace.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
-| **Conversion analytics** | **Client-facing report** |
-| ![Analytics](docs/screenshots/03-analytics.png) | ![Report](docs/screenshots/04-report.png) |
-
-<details>
-<summary>More screens</summary>
-
-| Inspections | Quotes | Templates |
-| --- | --- | --- |
-| ![Inspections](docs/screenshots/05-inspections.png) | ![Quote](docs/screenshots/07-quote.png) | ![Templates](docs/screenshots/06-templates.png) |
-
-</details>
+| ![Dashboard](docs/screenshots/01-dashboard.png) | ![Inspections](docs/screenshots/02-inspections.png) |
+| **Templates** | **Customers** |
+| ![Templates](docs/screenshots/03-templates.png) | ![Customers](docs/screenshots/04-customers.png) |
 
 ---
 
