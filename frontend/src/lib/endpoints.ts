@@ -187,6 +187,10 @@ export const endpoints = {
     api
       .post<Finding>(`${org(orgId)}/ai/requests/${requestId}/confirm-finding/`, { overrides })
       .then((r) => r.data),
+  photoFinding: (orgId: string, inspectionId: string, imageB64: string) =>
+    api
+      .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/photo-finding/`, { image_b64: imageB64 })
+      .then((r) => r.data),
   rewriteFinding: (orgId: string, inspectionId: string, title: string, note: string) =>
     api
       .post<AIRequest>(`${org(orgId)}/inspections/${inspectionId}/ai/rewrite-finding/`, { title, note })

@@ -30,3 +30,11 @@ class AIProvider(abc.ABC):
         concrete model; a provider that has only one model may ignore it.
         """
         ...
+
+    def analyze_image(
+        self, *, system: str, prompt: str, schema: dict, image_b64: str, tier: str = "fast"
+    ) -> AIResult:
+        """Vision variant: return JSON conforming to ``schema``, grounded in a
+        base64-encoded image plus the prompt. Providers without vision may leave
+        the default, which signals the capability is unavailable."""
+        raise NotImplementedError("This provider does not support image analysis.")

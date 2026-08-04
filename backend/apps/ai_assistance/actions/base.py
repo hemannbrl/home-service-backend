@@ -42,6 +42,7 @@ class AIAction(abc.ABC):
     tier: str = ModelTier.FAST
     trust: str = TrustPolicy.APPROVE
     audience: str = "inspector"  # "inspector" | "homeowner"
+    multimodal: bool = False     # if True, run() sends payload["image_b64"] to the provider
 
     @abc.abstractmethod
     def build_prompt(self, context, payload: dict) -> str:
@@ -59,14 +60,29 @@ class AIAction(abc.ABC):
         requested_by_id: UUID | None = None,
         client_key: str = "",
     ) -> AIRequest:
-        prompt = self.build_prompt(context, payload or {})
-        input_hash = hashlib.sha256(f"{self.prompt_version}\n{prompt}".encode()).hexdigest()
+        payload = payload or {}
+        prompt = self.build_prompt(context, payload)
+        # For image actions, fold the image into the hash so retries with the same
+        # photo dedupe but a different photo doesn't.
+        hash_material = self.prompt_version + "\n" + prompt
+        if self.multimodal:
+            hash_material += "\n" + hashlib.sha256(
+                (payload.get("image_b64") or "").encode()
+            ).hexdigest()
+        input_hash = hashlib.sha256(hash_material.encode()).hexdigest()
 
         # External call — deliberately outside any DB transaction (HSI-17).
+        provider = get_provider()
         started = time.monotonic()
-        result = get_provider().generate_json(
-            system=self.system, prompt=prompt, schema=self.schema, tier=self.tier
-        )
+        if self.multimodal:
+            result = provider.analyze_image(
+                system=self.system, prompt=prompt, schema=self.schema,
+                image_b64=payload.get("image_b64", ""), tier=self.tier,
+            )
+        else:
+            result = provider.generate_json(
+                system=self.system, prompt=prompt, schema=self.schema, tier=self.tier
+            )
         latency_ms = int((time.monotonic() - started) * 1000)
 
         cleaned = self.validate(result.data, context)

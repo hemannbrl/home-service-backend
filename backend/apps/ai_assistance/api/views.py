@@ -7,6 +7,7 @@ from shared.tenancy import TenantAPIView
 from ..services.field_capture import (
     create_finding_from_ai_request,
     draft_finding_from_note,
+    draft_finding_from_photo,
     rewrite_finding,
 )
 from ..services.generate_summary import (
@@ -63,6 +64,22 @@ class DraftFindingView(TenantAPIView):
             organization_id=self.organization.id,
             inspection_id=inspection_id,
             note=request.data.get("note", ""),
+            requested_by_id=request.user.id,
+            client_key=request.data.get("client_key", ""),
+        )
+        return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
+
+
+class PhotoFindingView(TenantAPIView):
+    """Draft a structured finding from a photo (vision)."""
+
+    required_permission = "inspection.review"
+
+    def post(self, request, organization_id, inspection_id):
+        ai_request = draft_finding_from_photo(
+            organization_id=self.organization.id,
+            inspection_id=inspection_id,
+            image_b64=request.data.get("image_b64", ""),
             requested_by_id=request.user.id,
             client_key=request.data.get("client_key", ""),
         )

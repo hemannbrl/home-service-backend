@@ -9,6 +9,7 @@ class AIRequestKind(models.TextChoices):
     REWRITE_NOTE = "rewrite_note", "Rewrite note"
     GROUP_FINDINGS = "group_findings", "Group findings"
     FINDING_FROM_NOTE = "finding_from_note", "Finding from note"
+    PHOTO_TO_FINDING = "photo_to_finding", "Finding from photo"
     REWRITE_FINDING = "rewrite_finding", "Rewrite finding"
     HOMEOWNER_NARRATIVE = "homeowner_narrative", "Homeowner-friendly narrative"
     REPORT_QA = "report_qa", "Homeowner report Q&A"

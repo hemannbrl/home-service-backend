@@ -47,6 +47,27 @@ def draft_finding_from_note(
     )
 
 
+def draft_finding_from_photo(
+    *, organization_id: UUID, inspection_id: UUID, image_b64: str,
+    requested_by_id: UUID | None = None, client_key: str = "",
+) -> AIRequest:
+    if not (image_b64 or "").strip():
+        raise ValidationError("A photo is required to draft a finding.")
+    if client_key:
+        existing = AIRequest.objects.filter(
+            organization_id=organization_id,
+            kind=AIRequestKind.PHOTO_TO_FINDING,
+            client_key=client_key,
+        ).first()
+        if existing is not None:
+            return existing
+    context = build_inspection_context(organization_id=organization_id, inspection_id=inspection_id)
+    return get_action(AIRequestKind.PHOTO_TO_FINDING).run(
+        context=context, payload={"image_b64": image_b64},
+        requested_by_id=requested_by_id, client_key=client_key,
+    )
+
+
 def rewrite_finding(
     *, organization_id: UUID, inspection_id: UUID, title: str, note: str = "",
     requested_by_id: UUID | None = None,
@@ -68,7 +89,7 @@ def create_finding_from_ai_request(
         .filter(
             id=request_id,
             organization_id=organization_id,
-            kind=AIRequestKind.FINDING_FROM_NOTE,
+            kind__in=[AIRequestKind.FINDING_FROM_NOTE, AIRequestKind.PHOTO_TO_FINDING],
         )
         .first()
     )

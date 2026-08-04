@@ -10,6 +10,7 @@ from .views import (
     GenerateTemplateView,
     HomeownerNarrativeView,
     ParseIntakeView,
+    PhotoFindingView,
     RewriteFindingView,
 )
 
@@ -25,6 +26,11 @@ urlpatterns = [
         "<uuid:organization_id>/inspections/<uuid:inspection_id>/ai/finding-draft/",
         DraftFindingView.as_view(),
         name="draft-finding",
+    ),
+    path(
+        "<uuid:organization_id>/inspections/<uuid:inspection_id>/ai/photo-finding/",
+        PhotoFindingView.as_view(),
+        name="photo-finding",
     ),
     path(
         "<uuid:organization_id>/inspections/<uuid:inspection_id>/ai/rewrite-finding/",
