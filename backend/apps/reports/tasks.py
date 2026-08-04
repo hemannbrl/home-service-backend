@@ -50,14 +50,13 @@ def render_report_pdf(self, report_id: str):
 def finalize_report_send(self, report_id: str):
     """Publish the report (email the homeowner via the outbox) and draft a quote.
 
-    This is the "send to client" tail. It is idempotent so retries are safe —
-    publish only runs while the report is still an unpublished READY version, and
-    quote creation is idempotent per inspection. On error the task retries with
-    backoff; once retries are exhausted it fails visibly (Celery failure + the
-    celery_task_failed metric) instead of being silently logged and lost.
+    This is the "send to client" tail — it publishes the report only. The quote is
+    a separate deliverable the inspector builds and sends from the inspection's Quote
+    section, so sending the report no longer creates a quote. Idempotent so retries
+    are safe (publish only runs while the report is still an unpublished READY
+    version). On error the task retries with backoff; once retries are exhausted it
+    fails visibly instead of being silently logged and lost.
     """
-    from apps.quotes.services.manage_quote import create_quote_from_inspection
-
     from .services.publish_report import publish_report
 
     report = Report.objects.filter(id=report_id).first()
@@ -68,9 +67,6 @@ def finalize_report_send(self, report_id: str):
     try:
         if report.status == ReportStatus.READY and not report.public_token_hash:
             publish_report(report_id=report.id, organization_id=report.organization_id)
-        create_quote_from_inspection(
-            organization_id=report.organization_id, inspection_id=report.inspection_id
-        )
     except Exception as exc:  # noqa: BLE001
         logger.exception(
             "finalize_report_send failed for report %s (attempt %s/%s)",
