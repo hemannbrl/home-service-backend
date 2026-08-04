@@ -24,3 +24,9 @@ backend/.env
 
 # local secrets
 backend/.env.local
+
+# local dev / maintenance tooling (not part of the shipped app)
+scripts/pilot-tunnel.sh
+scripts/sync-portfolio.sh
+celerybeat-schedule
+backend/celerybeat-schedule
