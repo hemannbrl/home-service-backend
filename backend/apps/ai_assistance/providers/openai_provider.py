@@ -49,6 +49,20 @@ class OpenAIProvider(AIProvider):
             completion_tokens=getattr(usage, "completion_tokens", 0),
         )
 
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        from openai import OpenAI
+
+        if not texts:
+            return []
+        client = OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            timeout=getattr(settings, "OPENAI_TIMEOUT_SECONDS", 30),
+            max_retries=1,
+        )
+        model = getattr(settings, "OPENAI_EMBED_MODEL", "text-embedding-3-small")
+        resp = client.embeddings.create(model=model, input=texts)
+        return [d.embedding for d in resp.data]
+
     def analyze_image(
         self, *, system: str, prompt: str, schema: dict, image_b64: str, tier: str = "fast"
     ) -> AIResult:

@@ -20,6 +20,17 @@ class FakeProvider(AIProvider):
             completion_tokens=20,
         )
 
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        # Deterministic pseudo-embeddings so retrieval runs offline. Not semantically
+        # meaningful, but stable and shaped like real vectors.
+        import hashlib
+
+        def vec(t: str) -> list[float]:
+            digest = hashlib.sha256(t.encode()).digest()
+            return [b / 255.0 for b in digest[:16]]
+
+        return [vec(t) for t in texts]
+
     def analyze_image(
         self, *, system: str, prompt: str, schema: dict, image_b64: str, tier: str = "fast"
     ) -> AIResult:

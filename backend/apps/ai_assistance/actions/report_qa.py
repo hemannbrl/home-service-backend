@@ -13,6 +13,7 @@ from ..prompts import (
     REPORT_QA_SYSTEM,
     build_report_qa_prompt,
 )
+from ..retrieval import rank_findings_by_question
 from ..validation import validate_report_answer
 from .base import AIAction, ModelTier, TrustPolicy
 
@@ -27,7 +28,11 @@ class ReportQAAction(AIAction):
     audience = "homeowner"
 
     def build_prompt(self, context, payload: dict) -> str:
-        return build_report_qa_prompt(context, payload.get("question", ""))
+        question = payload.get("question", "")
+        # For a large report, ground the answer in the findings most relevant to the
+        # question rather than dumping all of them into the prompt.
+        findings = rank_findings_by_question(context.findings, question)
+        return build_report_qa_prompt(context, question, findings)
 
     def validate(self, data: dict, context) -> dict:
         return validate_report_answer(data)
