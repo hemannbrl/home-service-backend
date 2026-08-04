@@ -6,7 +6,6 @@ import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
 import { Badge, Button, Card, Input, Label, Select } from "@/components/ui";
 import { quoteStatusLabel } from "@/lib/quote-status";
-import type { AIRequest } from "@/lib/types";
 
 /** The quote for THIS inspection, managed inline. Line items here become the
  *  quote (separate from the report). Editable until sent. */
@@ -23,7 +22,6 @@ export function QuotePanel({
 }) {
   const qc = useQueryClient();
   const [msg, setMsg] = useState<string | null>(null);
-  const [suggestion, setSuggestion] = useState<AIRequest | null>(null);
   const [line, setLine] = useState({ catalog_item: "", description: "", quantity: "1", unit_price: "0.00" });
   const [tax, setTax] = useState<string | null>(null);
 
@@ -38,16 +36,6 @@ export function QuotePanel({
   const create = useMutation({
     mutationFn: () => endpoints.createQuote(orgId, { customer: customerId, inspection: inspectionId }),
     onSuccess: refetch,
-    onError: fail,
-  });
-  const suggest = useMutation({
-    mutationFn: () => endpoints.suggestQuote(orgId, inspectionId),
-    onSuccess: (r) => setSuggestion(r),
-    onError: fail,
-  });
-  const confirmSuggest = useMutation({
-    mutationFn: () => endpoints.confirmQuoteSuggestion(orgId, suggestion!.id),
-    onSuccess: () => { setSuggestion(null); refetch(); },
     onError: fail,
   });
   const addLine = useMutation({
@@ -89,34 +77,9 @@ export function QuotePanel({
       {!quote ? (
         <div>
           <p className="mb-2 text-sm text-gray-500">No quote yet for this inspection.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => suggest.mutate()} disabled={suggest.isPending || locked}>
-              {suggest.isPending ? "Analyzing…" : "✨ Suggest from findings"}
-            </Button>
-            <Button variant="secondary" onClick={() => create.mutate()} disabled={create.isPending || locked}>
-              + Start a quote
-            </Button>
-          </div>
-          {suggestion && (
-            <div className="mt-3 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm">
-              {(suggestion.output_json.line_items?.length ?? 0) > 0 ? (
-                <>
-                  <div className="text-gray-700">
-                    {suggestion.output_json.line_items!.length} service
-                    {suggestion.output_json.line_items!.length === 1 ? "" : "s"} suggested from your findings.
-                  </div>
-                  <div className="mt-2 flex gap-2">
-                    <Button onClick={() => confirmSuggest.mutate()} disabled={confirmSuggest.isPending}>
-                      {confirmSuggest.isPending ? "Creating…" : "Create quote"}
-                    </Button>
-                    <Button variant="secondary" onClick={() => setSuggestion(null)}>Discard</Button>
-                  </div>
-                </>
-              ) : (
-                <span className="text-gray-500">No billable work suggested from the current findings.</span>
-              )}
-            </div>
-          )}
+          <Button variant="secondary" onClick={() => create.mutate()} disabled={create.isPending || locked}>
+            + Start a quote
+          </Button>
         </div>
       ) : (
         <>
