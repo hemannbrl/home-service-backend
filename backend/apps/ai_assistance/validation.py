@@ -89,6 +89,62 @@ def validate_quote_suggestion(
     return {"line_items": cleaned}
 
 
+def validate_intake(data: dict) -> dict:
+    fields = ["name", "email", "phone", "address", "preferred_time", "notes"]
+    return {f: str(data.get(f, "") or "").strip() for f in fields}
+
+
+_FIELD_TYPES = {"text", "boolean", "number", "photo", "select"}
+
+
+def validate_template(data: dict) -> dict:
+    """Coerce a generated template into the schema ``create_template`` expects,
+    generating unique slug keys and clamping unknown field types to text."""
+    from django.utils.text import slugify
+
+    name = str(data.get("name", "")).strip() or "Generated template"
+    sections = []
+    used_section_keys: set[str] = set()
+    for si, sec in enumerate(data.get("sections", []) or []):
+        title = str(sec.get("title", "")).strip()
+        if not title:
+            continue
+        skey = _unique(slugify(title) or f"section-{si}", used_section_keys)
+        fields = []
+        used_field_keys: set[str] = set()
+        for fi, fld in enumerate(sec.get("fields", []) or []):
+            label = str(fld.get("label", "")).strip()
+            if not label:
+                continue
+            fkey = _unique(slugify(label) or f"field-{fi}", used_field_keys)
+            ftype = fld.get("type")
+            fields.append(
+                {"key": fkey, "label": label, "type": ftype if ftype in _FIELD_TYPES else "text"}
+            )
+        if fields:
+            sections.append({"key": skey, "title": title, "fields": fields})
+    if not sections:
+        raise ValidationError("Generated template had no usable sections.")
+    return {"name": name, "sections": sections}
+
+
+def _unique(base: str, used: set[str]) -> str:
+    key, n = base, 1
+    while key in used:
+        n += 1
+        key = f"{base}-{n}"
+    used.add(key)
+    return key
+
+
+def validate_marketing(data: dict) -> dict:
+    subject = str(data.get("subject", "")).strip()
+    body = str(data.get("body", "")).strip()
+    if not subject or not body:
+        raise ValidationError("AI campaign draft incomplete.")
+    return {"subject": subject, "body": body}
+
+
 def validate_report_answer(data: dict) -> dict:
     answer = data.get("answer")
     if not isinstance(answer, str) or not answer.strip():

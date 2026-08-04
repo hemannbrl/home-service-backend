@@ -192,6 +192,12 @@ export const endpoints = {
     api
       .post<Quote>(`${org(orgId)}/ai/requests/${requestId}/confirm-quote/`)
       .then((r) => r.data),
+  generateTemplate: (orgId: string, prompt: string) =>
+    api.post<AIRequest>(`${org(orgId)}/ai/generate-template/`, { prompt }).then((r) => r.data),
+  confirmTemplate: (orgId: string, requestId: string) =>
+    api
+      .post<{ template_version_id: string }>(`${org(orgId)}/ai/requests/${requestId}/confirm-template/`)
+      .then((r) => r.data),
 
   // --- Reports ---
   listReports: (orgId: string, inspectionId: string) =>

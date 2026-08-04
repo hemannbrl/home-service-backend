@@ -59,6 +59,15 @@ def build_inspection_context(
 
 
 @dataclass
+class OrgContext:
+    """Grounding for org-scoped actions with no inspection (intake, templates,
+    marketing). The engine treats ``inspection`` as ``None``."""
+
+    organization_id: UUID
+    inspection = None
+
+
+@dataclass
 class ReportContext:
     """Grounding for homeowner-facing Q&A: a published report's inspection facts.
 

@@ -4,9 +4,13 @@ from .views import (
     AcceptAIRequestView,
     ConfirmFindingDraftView,
     ConfirmQuoteSuggestionView,
+    ConfirmTemplateView,
     DraftFindingView,
+    DraftMarketingView,
     GenerateSummaryView,
+    GenerateTemplateView,
     HomeownerNarrativeView,
+    ParseIntakeView,
     RewriteFindingView,
     SuggestQuoteView,
 )
@@ -53,5 +57,25 @@ urlpatterns = [
         "<uuid:organization_id>/inspections/<uuid:inspection_id>/ai/homeowner-narrative/",
         HomeownerNarrativeView.as_view(),
         name="homeowner-narrative",
+    ),
+    path(
+        "<uuid:organization_id>/ai/parse-intake/",
+        ParseIntakeView.as_view(),
+        name="parse-intake",
+    ),
+    path(
+        "<uuid:organization_id>/ai/generate-template/",
+        GenerateTemplateView.as_view(),
+        name="generate-template",
+    ),
+    path(
+        "<uuid:organization_id>/ai/requests/<uuid:request_id>/confirm-template/",
+        ConfirmTemplateView.as_view(),
+        name="confirm-template",
+    ),
+    path(
+        "<uuid:organization_id>/ai/draft-marketing/",
+        DraftMarketingView.as_view(),
+        name="draft-marketing",
     ),
 ]

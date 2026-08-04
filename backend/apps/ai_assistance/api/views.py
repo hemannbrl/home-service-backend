@@ -20,6 +20,12 @@ from ..services.quote_ai import (
     homeowner_narrative,
     suggest_quote_from_findings,
 )
+from ..services.top_of_funnel import (
+    create_template_from_ai_request,
+    draft_marketing,
+    generate_template,
+    parse_intake,
+)
 from .serializers import AIRequestSerializer
 
 
@@ -135,6 +141,62 @@ class HomeownerNarrativeView(TenantAPIView):
         ai_request = homeowner_narrative(
             organization_id=self.organization.id,
             inspection_id=inspection_id,
+            requested_by_id=request.user.id,
+        )
+        return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
+
+
+class ParseIntakeView(TenantAPIView):
+    """Parse a freeform homeowner request into structured contact/booking fields."""
+
+    required_permission = "customer.manage"
+
+    def post(self, request, organization_id):
+        ai_request = parse_intake(
+            organization_id=self.organization.id,
+            text=request.data.get("text", ""),
+            requested_by_id=request.user.id,
+        )
+        return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
+
+
+class GenerateTemplateView(TenantAPIView):
+    """Generate an inspection template from a short description."""
+
+    required_permission = "template.manage"
+
+    def post(self, request, organization_id):
+        ai_request = generate_template(
+            organization_id=self.organization.id,
+            prompt=request.data.get("prompt", ""),
+            requested_by_id=request.user.id,
+        )
+        return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
+
+
+class ConfirmTemplateView(TenantAPIView):
+    """Confirm a generated template into a real draft template."""
+
+    required_permission = "template.manage"
+
+    def post(self, request, organization_id, request_id):
+        version = create_template_from_ai_request(
+            request_id=request_id,
+            organization_id=self.organization.id,
+            accepted_by_id=request.user.id,
+        )
+        return Response({"template_version_id": str(version.id)}, status=status.HTTP_201_CREATED)
+
+
+class DraftMarketingView(TenantAPIView):
+    """Draft a marketing campaign email from a goal."""
+
+    required_permission = "customer.manage"
+
+    def post(self, request, organization_id):
+        ai_request = draft_marketing(
+            organization_id=self.organization.id,
+            goal=request.data.get("goal", ""),
             requested_by_id=request.user.id,
         )
         return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)

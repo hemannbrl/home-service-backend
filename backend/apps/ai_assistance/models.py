@@ -13,6 +13,9 @@ class AIRequestKind(models.TextChoices):
     QUOTE_SUGGEST = "quote_suggest", "Suggest quote from findings"
     HOMEOWNER_NARRATIVE = "homeowner_narrative", "Homeowner-friendly narrative"
     REPORT_QA = "report_qa", "Homeowner report Q&A"
+    INTAKE_PARSE = "intake_parse", "Parse intake request"
+    TEMPLATE_GENERATE = "template_generate", "Generate inspection template"
+    MARKETING_DRAFT = "marketing_draft", "Draft marketing campaign"
 
 
 class AIRequest(BaseModel):
