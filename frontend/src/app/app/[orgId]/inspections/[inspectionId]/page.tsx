@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
+import { inspectionStatusLabel, inspectionStatusTone } from "@/lib/inspection-status";
 import { toApiError } from "@/lib/api";
 import Link from "next/link";
 import { Send, Check, CheckCircle2, MessageSquare, Clock, Wrench, FileSignature, Star, Share2 } from "lucide-react";
@@ -15,17 +16,15 @@ import { FieldControl } from "./FieldControl";
 import { ReviewPanel } from "./ReviewPanel";
 
 const STAGE_GUIDANCE: Record<string, string> = {
-  draft: "Fill out each section below — answers save automatically as you go. When every required field (marked *) is done, submit for review.",
-  scheduled: "Fill out each section below — answers save automatically. Complete the required fields (marked *), then submit for review.",
-  in_progress: "Keep going — your answers save automatically. Once the required fields (marked *) are complete, submit for review.",
-  submitted: "Submitted. A reviewer will check the answers, add findings, and approve. Start the review below.",
-  under_review: "Review the answers, add findings, optionally generate an AI summary, then approve.",
-  approved: "Approved. Generate the report below, then publish it to share with the customer.",
+  draft: "Fill each section below (answers save as you go) and add findings. Generate a PDF preview any time, then Send to client when you're ready.",
+  scheduled: "Fill each section below (answers save as you go) and add findings. Generate a PDF preview any time, then Send to client when you're ready.",
+  in_progress: "Fill the template and add findings on this screen — answers save automatically. Generate a PDF to preview the report, add an AI summary, then Send to client when done.",
+  submitted: "Answers and findings are captured. Generate a PDF to preview, add an AI summary, then Send to client.",
+  under_review: "Review the answers and findings, generate a PDF, optionally add an AI summary, then Send to client.",
+  approved: "Ready to send. Generate a fresh PDF if you changed anything, then Send to client.",
   published: "Published. The customer can now view their report via the secure link.",
   cancelled: "This inspection was cancelled.",
 };
-
-const REVIEWABLE = new Set(["submitted", "under_review", "approved", "published"]);
 
 function isVisible(field: TemplateField, values: Record<string, unknown>): boolean {
   if (!field.visible_when) return true;
@@ -46,10 +45,21 @@ export default function InspectionExecutionPage() {
     queryFn: () => endpoints.getInspection(orgId, inspectionId),
   });
 
+  // Send-to-client is gated on the inspector having reviewed the latest PDF —
+  // persisted server-side (report.reviewed_at), so it survives refresh and can't
+  // be bypassed via the UI.
+  const { data: reports } = useQuery({
+    queryKey: ["reports", orgId, inspectionId],
+    queryFn: () => endpoints.listReports(orgId, inspectionId),
+  });
+  const latestReport = (reports ?? []).find((r) => r.status === "ready" || r.status === "published");
+  const sendUnlocked = !!latestReport && latestReport.reviewed_at != null;
+
   useEffect(() => {
     if (inspection) {
       const map: Record<string, unknown> = {};
       for (const r of inspection.responses) map[r.field_key] = r.value_json;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional guarded one-shot / server-state sync
       setValues(map);
     }
   }, [inspection]);
@@ -108,7 +118,7 @@ export default function InspectionExecutionPage() {
             <span className="text-xs text-gray-400">
               {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}
             </span>
-            <Badge status={inspection.status}>{inspection.status.replace("_", " ")}</Badge>
+            <Badge tone={inspectionStatusTone(inspection.status)}>{inspectionStatusLabel(inspection.status)}</Badge>
           </div>
         </div>
         <div className="mt-2 h-1.5 w-full rounded bg-gray-200">
@@ -153,14 +163,17 @@ export default function InspectionExecutionPage() {
         ))}
       </div>
 
-      <ActionBar inspection={inspection} orgId={orgId} onAction={(n) => action.mutate(n)} busy={action.isPending} />
+      {/* Findings, AI summary, and Generate PDF live right here — always available
+          alongside the template so the inspector can add findings and preview the
+          report while filling, not behind a separate review stage. */}
+      {inspection.status !== "cancelled" && (
+        <ReviewPanel orgId={orgId} inspectionId={inspectionId} />
+      )}
+
+      <ActionBar inspection={inspection} orgId={orgId} onAction={(n) => action.mutate(n)} busy={action.isPending} sendUnlocked={sendUnlocked} />
 
       {inspection.status === "published" && (
         <ClientActivity orgId={orgId} inspectionId={inspectionId} />
-      )}
-
-      {REVIEWABLE.has(inspection.status) && (
-        <ReviewPanel orgId={orgId} inspectionId={inspectionId} />
       )}
     </div>
   );
@@ -171,11 +184,13 @@ function ActionBar({
   orgId,
   onAction,
   busy,
+  sendUnlocked,
 }: {
   inspection: InspectionDetail;
   orgId: string;
   onAction: (name: string) => void;
   busy: boolean;
+  sendUnlocked: boolean;
 }) {
   const { status } = inspection;
 
@@ -199,14 +214,26 @@ function ActionBar({
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="lg" onClick={() => onAction("send")} loading={busy}>
+        <Button
+          size="lg"
+          onClick={() => onAction("send")}
+          loading={busy}
+          disabled={!sendUnlocked}
+          title={sendUnlocked ? undefined : "Generate and review a PDF first"}
+        >
           <Send className="h-4 w-4" /> Send to client
         </Button>
         <SaveButton orgId={orgId} disabled={busy} />
       </div>
+      {!sendUnlocked && (
+        <p className="mt-2 text-sm text-amber-700">
+          🔒 Generate a PDF and review it (above) to unlock <strong>Send to client</strong>.
+        </p>
+      )}
       <p className="mt-2 text-sm text-gray-500">
-        <strong>Save</strong> keeps your progress so you can finish later. <strong>Send to client</strong> finalizes
-        the inspection, emails the report to the homeowner, and creates a quote.
+        <strong>Save</strong> keeps your progress so you can finish later. <strong>Generate PDF</strong> (above) builds
+        a report from your current answers and findings to preview. <strong>Send to client</strong> finalizes the
+        inspection, emails the report to the homeowner, and creates a quote.
       </p>
     </div>
   );

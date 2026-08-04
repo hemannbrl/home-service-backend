@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from shared.events import record_event
-from shared.exceptions import NotFound
+from shared.exceptions import ConflictError, NotFound
 
 from ..enums import InspectionStatus
 from ..events import inspection_approved, inspection_published, inspection_submitted
@@ -139,9 +139,24 @@ def send_to_client(command: InspectionActionCommand) -> Inspection:
     if inspection.status == InspectionStatus.PUBLISHED:
         return inspection
 
-    if inspection.status in (
-        InspectionStatus.DRAFT, InspectionStatus.SCHEDULED, InspectionStatus.IN_PROGRESS,
-    ):
+    # The report must be generated AND reviewed before it can go to the client.
+    from apps.reports.services.publish_report import latest_reviewable_report
+
+    latest = latest_reviewable_report(
+        inspection_id=inspection.id, organization_id=inspection.organization_id
+    )
+    if latest is None or latest.reviewed_at is None:
+        raise ConflictError("Generate and review the report before sending it to the client.")
+
+    # The state machine requires in_progress before submit; a one-click send from a
+    # brand-new draft/scheduled inspection must pass through in_progress first.
+    if inspection.status in (InspectionStatus.DRAFT, InspectionStatus.SCHEDULED):
+        inspection.status = InspectionStatus.IN_PROGRESS
+        if inspection.started_at is None:
+            inspection.started_at = timezone.now()
+        inspection.save(update_fields=["status", "started_at", "updated_at"])
+
+    if _locked(command).status == InspectionStatus.IN_PROGRESS:
         submit_inspection(command)
     if _locked(command).status == InspectionStatus.SUBMITTED:
         start_review(command)

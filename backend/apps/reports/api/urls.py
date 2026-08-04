@@ -5,6 +5,7 @@ from .views import (
     InspectionReportsView,
     ReportDetailView,
     ReportPublishView,
+    ReportReviewView,
     ReportRevokeView,
     ReportShareView,
 )
@@ -26,4 +27,5 @@ urlpatterns = [
     path("<uuid:organization_id>/reports/<uuid:report_id>/share/", ReportShareView.as_view(), name="share"),
     path("<uuid:organization_id>/reports/<uuid:report_id>/publish/", ReportPublishView.as_view(), name="publish"),
     path("<uuid:organization_id>/reports/<uuid:report_id>/revoke/", ReportRevokeView.as_view(), name="revoke"),
+    path("<uuid:organization_id>/reports/<uuid:report_id>/review/", ReportReviewView.as_view(), name="review"),
 ]

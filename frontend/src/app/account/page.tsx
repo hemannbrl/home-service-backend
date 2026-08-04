@@ -29,6 +29,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional guarded one-shot / server-state sync
     if (user) { setFullName(user.full_name); setEmail(user.email); }
   }, [user, loading, router]);
 

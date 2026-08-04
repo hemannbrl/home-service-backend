@@ -50,18 +50,15 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
-  const publishReport = useMutation({
-    mutationFn: (reportId: string) => endpoints.publishReport(orgId, reportId),
-    onSuccess: (r) => {
-      setMsg(r.public_url ? `Published: ${r.public_url}` : "Published.");
-      qc.invalidateQueries({ queryKey: ["reports", orgId, inspectionId] });
-    },
+  const reviewReport = useMutation({
+    mutationFn: (reportId: string) => endpoints.reviewReport(orgId, reportId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["reports", orgId, inspectionId] }),
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
   return (
     <div className="mt-8 space-y-4">
-      <h2 className="text-lg font-semibold">Review</h2>
+      <h2 className="text-lg font-semibold">Findings, summary &amp; report</h2>
       {msg && <p className="break-all text-sm text-gray-600">{msg}</p>}
 
       {/* Findings */}
@@ -135,26 +132,37 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
       {/* Reports */}
       <Card>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-medium">Reports</h3>
+          <h3 className="font-medium">Report</h3>
           <Button variant="secondary" onClick={() => genReport.mutate()} disabled={genReport.isPending}>
-            {genReport.isPending ? "Generating…" : "Generate report"}
+            {genReport.isPending ? "Generating…" : "Generate PDF"}
           </Button>
         </div>
         <div className="space-y-2">
           {(reports ?? []).map((r) => (
-            <div key={r.id} className="flex items-center justify-between rounded-md border border-gray-100 p-2">
+            <div key={r.id} className="flex items-center justify-between gap-2 rounded-md border border-gray-100 p-2">
               <div className="text-sm">
                 v{r.version} · <span className="capitalize">{r.status}</span>
-                {r.pdf_url && (
-                  <a href={r.pdf_url} target="_blank" rel="noreferrer" className="ml-2 text-brand hover:underline">
-                    PDF
+                {r.reviewed_at && <span className="ml-2 font-medium text-emerald-600">✓ reviewed</span>}
+              </div>
+              <div className="flex items-center gap-2">
+                {r.pdf_url && (r.status === "ready" || r.status === "published") && (
+                  <a
+                    href={r.pdf_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => reviewReport.mutate(r.id)}
+                    className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm text-gray-700 transition hover:border-brand hover:text-brand"
+                  >
+                    Review PDF
                   </a>
                 )}
+                {r.status === "failed" && (
+                  <Button variant="secondary" onClick={() => genReport.mutate()} disabled={genReport.isPending}>
+                    {genReport.isPending ? "Retrying…" : "Retry"}
+                  </Button>
+                )}
+                {r.status === "published" && <Badge tone="low">sent</Badge>}
               </div>
-              {r.status === "ready" && (
-                <Button onClick={() => publishReport.mutate(r.id)} disabled={publishReport.isPending}>Publish</Button>
-              )}
-              {r.status === "published" && <Badge tone="low">published</Badge>}
             </div>
           ))}
           {reports && reports.length === 0 && <p className="text-sm text-gray-500">No reports yet.</p>}

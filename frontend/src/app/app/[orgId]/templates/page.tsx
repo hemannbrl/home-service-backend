@@ -97,7 +97,7 @@ export default function TemplatesPage() {
             />
           ) : (
             <Card className="divide-y divide-gray-100 p-0">
-              {templates!.map((t) => (
+              {[...templates!].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => (
                 <Link key={t.id} href={`/app/${orgId}/templates/${t.id}`} className="group flex items-center justify-between px-5 py-4 transition hover:bg-gray-50">
                   <div>
                     <div className="font-medium text-gray-900">{t.name}</div>

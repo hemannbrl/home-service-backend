@@ -17,6 +17,7 @@ from apps.inspections.services.save_response import SaveResponseCommand, save_re
 from apps.properties.models import Property
 from apps.quotes.models import Quote, QuoteStatus
 from apps.reports.models import ReportComment
+from tests.integration._helpers import review_ready_report
 
 pytestmark = pytest.mark.django_db
 
@@ -40,6 +41,7 @@ def _published_report(org, email, api_client, owner, capture):
     ))
     api_client.force_authenticate(owner)
     with capture(execute=True):
+        review_ready_report(org, inspection)
         api_client.post(f"/api/v1/organizations/{org.id}/inspections/{inspection.id}/send/")
     api_client.force_authenticate(None)
     return customer, inspection

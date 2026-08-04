@@ -20,6 +20,23 @@ def _ready_report(org, inspection):
     return report
 
 
+def test_send_to_client_requires_a_reviewed_report(approved_inspection):
+    from apps.inspections.services.transitions import InspectionActionCommand, send_to_client
+    from apps.reports.services.publish_report import mark_report_reviewed
+
+    _owner, org, inspection = approved_inspection
+    report = _ready_report(org, inspection)  # ready but NOT reviewed
+    cmd = InspectionActionCommand(inspection_id=inspection.id, organization_id=org.id)
+
+    with pytest.raises(ConflictError):
+        send_to_client(cmd)  # blocked — report not reviewed
+
+    mark_report_reviewed(report_id=report.id, organization_id=org.id)
+    send_to_client(cmd)  # now allowed
+    inspection.refresh_from_db()
+    assert inspection.status == "published"
+
+
 def test_generate_then_render_produces_pdf(approved_inspection):
     _owner, org, inspection = approved_inspection
     report = _ready_report(org, inspection)
@@ -30,9 +47,20 @@ def test_generate_then_render_produces_pdf(approved_inspection):
     assert "Missing shingles" in report.html_snapshot
 
 
-def test_cannot_generate_for_unapproved(approved_inspection):
+def test_can_generate_while_in_progress(approved_inspection):
+    # Reports can now be previewed mid-inspection (with current answers + findings).
     _owner, org, inspection = approved_inspection
     inspection.status = "in_progress"
+    inspection.save(update_fields=["status"])
+    report = generate_report(
+        GenerateReportCommand(organization_id=org.id, inspection_id=inspection.id)
+    )
+    assert report is not None
+
+
+def test_cannot_generate_for_cancelled(approved_inspection):
+    _owner, org, inspection = approved_inspection
+    inspection.status = "cancelled"
     inspection.save(update_fields=["status"])
     with pytest.raises(ConflictError):
         generate_report(

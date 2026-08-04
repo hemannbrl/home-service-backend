@@ -45,12 +45,20 @@ export default function QuotesPage() {
           ) : (
             <Card className="divide-y divide-gray-100 p-0">
               {quotes!.map((q) => (
-                <Link key={q.id} href={`/app/${orgId}/quotes/${q.id}`} className="group flex items-center justify-between px-5 py-4 transition hover:bg-gray-50">
-                  <div>
-                    <div className="font-medium text-gray-900">{q.customer_name || q.number}</div>
-                    <div className="text-sm text-gray-500">{q.number} · {q.currency} {q.total}</div>
+                <Link key={q.id} href={`/app/${orgId}/quotes/${q.id}`} className="group flex items-center justify-between gap-3 px-5 py-4 transition hover:bg-gray-50">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-gray-900">{q.customer_name || "Customer"}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400">
+                      <span className="font-mono">{q.number}</span>
+                      <span>· {q.line_items?.length ?? 0} item{(q.line_items?.length ?? 0) === 1 ? "" : "s"}</span>
+                      {q.valid_until && <span>· valid to {new Date(q.valid_until).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>}
+                      {Number(q.total) === 0 && <span className="font-medium text-amber-600">· needs pricing</span>}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="text-right">
+                      <div className="font-semibold tabular-nums text-gray-900">{q.currency} {Number(q.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                    </div>
                     <Badge status={q.status}>{quoteStatusLabel(q.status)}</Badge>
                     <ArrowRight className="h-4 w-4 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-brand" />
                   </div>

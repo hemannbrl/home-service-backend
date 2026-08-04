@@ -282,6 +282,14 @@ CORS_ALLOWED_ORIGINS = env.list(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+# --- Cookies ----------------------------------------------------------------
+# Browsers scope cookies by host name only, NOT by port — so a stock Django app
+# on another localhost port (its default "sessionid"/"csrftoken") would clobber
+# ours and break auth in dev. Namespacing the cookie names keeps this app's
+# session isolated from any other localhost service.
+SESSION_COOKIE_NAME = env("SESSION_COOKIE_NAME", default="hsi_sessionid")
+CSRF_COOKIE_NAME = env("CSRF_COOKIE_NAME", default="hsi_csrftoken")
+
 # --- Logging (structured JSON) ---------------------------------------------
 LOGGING = {
     "version": 1,

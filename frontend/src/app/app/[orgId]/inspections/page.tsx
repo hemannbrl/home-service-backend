@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ClipboardCheck, Plus, ArrowRight, CheckCircle2, MessageSquare } from "lucide-react";
 import { endpoints } from "@/lib/endpoints";
+import { inspectionStatusLabel, inspectionStatusTone } from "@/lib/inspection-status";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Select, Skeleton } from "@/components/ui";
 import { Callout } from "@/components/callout";
 import { ClientChat } from "@/components/client-chat";
@@ -58,14 +59,20 @@ export default function InspectionsPage() {
                 <div key={i.id} className="group flex items-center gap-3 px-5 py-4 transition hover:bg-gray-50">
                   <Link href={`/app/${orgId}/inspections/${i.id}`} className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-gray-900">{i.reference}</span>
+                      <span className="truncate font-medium text-gray-900">{i.customer_name || "Unassigned customer"}</span>
                       {i.receipt_confirmed && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                           <CheckCircle2 className="h-3 w-3" /> Receipt confirmed
                         </span>
                       )}
                     </div>
-                    <div className="truncate text-sm text-gray-500">{i.customer_name} · {i.property_address}</div>
+                    <div className="truncate text-sm text-gray-500">{i.property_address || "No property"}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400">
+                      <span className="font-mono">{i.reference}</span>
+                      {i.scheduled_at && <span>· {new Date(i.scheduled_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>}
+                      {i.duration_minutes ? <span>· {i.duration_minutes} min</span> : null}
+                      {i.assigned_to && <span>· Assigned</span>}
+                    </div>
                   </Link>
                   <div className="flex items-center gap-3">
                     {i.status === "published" && (
@@ -80,7 +87,7 @@ export default function InspectionsPage() {
                         )}
                       </button>
                     )}
-                    <Badge status={i.status}>{i.status.replace("_", " ")}</Badge>
+                    <Badge tone={inspectionStatusTone(i.status)}>{inspectionStatusLabel(i.status)}</Badge>
                     <Link href={`/app/${orgId}/inspections/${i.id}`} className="text-gray-300 transition group-hover:text-brand">
                       <ArrowRight className="h-4 w-4" />
                     </Link>

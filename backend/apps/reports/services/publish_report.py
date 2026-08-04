@@ -1,6 +1,7 @@
 """Publish a report and mint its public access token."""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -14,6 +15,8 @@ from shared.exceptions import ConflictError, NotFound
 
 from ..models import Report, ReportStatus
 from ..tokens import generate_token, hash_token
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,18 @@ def publish_report(*, report_id: UUID, organization_id: UUID) -> PublishResult:
             },
             organization_id=organization_id,
         )
+    else:
+        # No email on file — the report is live via its public link, but nothing was
+        # sent. Surface it (activity log + warning) so the inspector shares it manually.
+        record_event(
+            event_type="report.published_no_recipient",
+            payload={"report_id": str(report.id), "public_url": public_url},
+            organization_id=organization_id,
+        )
+        logger.warning(
+            "Report %s published but customer has no email — no notification sent.",
+            report.id,
+        )
 
     return PublishResult(report=report, public_token=token, public_url=public_url)
 
@@ -82,3 +97,33 @@ def revoke_public_access(*, report_id: UUID, organization_id: UUID) -> Report:
     report.public_revoked = True
     report.save(update_fields=["public_revoked", "updated_at"])
     return report
+
+
+@transaction.atomic
+def mark_report_reviewed(*, report_id: UUID, organization_id: UUID, user_id=None) -> Report:
+    """Record that the inspector reviewed this report (idempotent)."""
+    report = (
+        Report.objects.select_for_update()
+        .filter(id=report_id, organization_id=organization_id)
+        .first()
+    )
+    if report is None:
+        raise NotFound("Report not found.")
+    if report.reviewed_at is None:
+        report.reviewed_at = timezone.now()
+        report.reviewed_by_id = user_id
+        report.save(update_fields=["reviewed_at", "reviewed_by", "updated_at"])
+    return report
+
+
+def latest_reviewable_report(*, inspection_id: UUID, organization_id: UUID) -> Report | None:
+    """The newest report that could be sent (ready or already published)."""
+    return (
+        Report.objects.filter(
+            inspection_id=inspection_id,
+            organization_id=organization_id,
+            status__in=[ReportStatus.READY, ReportStatus.PUBLISHED],
+        )
+        .order_by("-version")
+        .first()
+    )

@@ -30,6 +30,7 @@ class ReportSerializer(serializers.ModelSerializer):
             "repair_items",
             "generated_at",
             "published_at",
+            "reviewed_at",
             "public_expires_at",
             "public_revoked",
             "created_at",
