@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
@@ -19,11 +18,17 @@ import type { AIRequest, Finding } from "@/lib/types";
 
 const SEVERITIES = ["info", "low", "medium", "high", "critical"];
 
-export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspectionId: string }) {
+export function ReviewPanel({
+  orgId,
+  inspectionId,
+  locked = false,
+}: {
+  orgId: string;
+  inspectionId: string;
+  locked?: boolean;
+}) {
   const qc = useQueryClient();
-  const router = useRouter();
   const [finding, setFinding] = useState({ title: "", severity: "medium", recommended_action: "" });
-  const [quoteSuggestion, setQuoteSuggestion] = useState<AIRequest | null>(null);
   const [ai, setAi] = useState<AIRequest | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -111,12 +116,13 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
   // Drain the offline queue one capture at a time into the review card: only when
   // online, nothing pending, and no draft already awaiting the inspector.
   useEffect(() => {
-    if (isOnline() && queued.length > 0 && !draft && !draftFinding.isPending) {
+    if (!locked && isOnline() && queued.length > 0 && !draft && !draftFinding.isPending) {
       draftFinding.mutate({ note: queued[0].note, key: queued[0].key });
     }
-  }, [queued, draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queued, draft, locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function capture() {
+    if (locked) return;
     const trimmed = note.trim();
     if (!trimmed) return;
     const key = newCaptureKey();
@@ -139,21 +145,14 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
-  const suggestQuote = useMutation({
-    mutationFn: () => endpoints.suggestQuote(orgId, inspectionId),
-    onSuccess: (r) => setQuoteSuggestion(r),
-    onError: (e) => setMsg(toApiError(e).detail),
-  });
-
-  const confirmQuote = useMutation({
-    mutationFn: () => endpoints.confirmQuoteSuggestion(orgId, quoteSuggestion!.id),
-    onSuccess: (q) => router.push(`/app/${orgId}/quotes/${q.id}`),
-    onError: (e) => setMsg(toApiError(e).detail),
-  });
-
   return (
     <div className="mt-8 space-y-4">
-      <h2 className="text-lg font-semibold">Findings, summary &amp; report</h2>
+      <div>
+        <h2 className="text-lg font-semibold">Inspection report</h2>
+        <p className="text-sm text-gray-500">
+          Findings and summary here go into the <strong>report PDF</strong> the homeowner receives.
+        </p>
+      </div>
       {msg && <p className="break-all text-sm text-gray-600">{msg}</p>}
 
       {/* Findings */}
@@ -168,6 +167,7 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
               placeholder="e.g. cracked shingles on south slope, needs repair soon"
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              disabled={locked}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && note.trim()) capture();
               }}
@@ -175,7 +175,7 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
             <Button
               variant="secondary"
               onClick={capture}
-              disabled={!note.trim() || draftFinding.isPending}
+              disabled={!note.trim() || draftFinding.isPending || locked}
             >
               {draftFinding.isPending ? "Drafting…" : isOnline() ? "✨ Draft" : "Queue"}
             </Button>
@@ -241,7 +241,7 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
-          <Button type="submit" disabled={addFinding.isPending}>Add finding</Button>
+          <Button type="submit" disabled={addFinding.isPending || locked}>Add finding</Button>
           <Input
             className="md:col-span-3"
             placeholder="Recommended action"
@@ -315,37 +315,6 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
           ))}
           {reports && reports.length === 0 && <p className="text-sm text-gray-500">No reports yet.</p>}
         </div>
-      </Card>
-
-      {/* Quote from findings */}
-      <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-medium">Quote</h3>
-          <Button variant="secondary" onClick={() => suggestQuote.mutate()} disabled={suggestQuote.isPending}>
-            {suggestQuote.isPending ? "Analyzing…" : "✨ Suggest from findings"}
-          </Button>
-        </div>
-        {quoteSuggestion ? (
-          (quoteSuggestion.output_json.line_items?.length ?? 0) > 0 ? (
-            <div>
-              <p className="text-sm text-gray-600">
-                {quoteSuggestion.output_json.line_items!.length} service
-                {quoteSuggestion.output_json.line_items!.length === 1 ? "" : "s"} suggested from your findings.
-              </p>
-              <div className="mt-2 flex gap-2">
-                <Button onClick={() => confirmQuote.mutate()} disabled={confirmQuote.isPending}>
-                  {confirmQuote.isPending ? "Creating…" : "Create draft quote"}
-                </Button>
-                <Button variant="secondary" onClick={() => setQuoteSuggestion(null)}>Discard</Button>
-              </div>
-              <p className="mt-1.5 text-[11px] text-gray-400">Prices come from your catalog — review before sending.</p>
-            </div>
-          ) : (
-            <p className="text-sm text-gray-500">No billable work suggested from the current findings.</p>
-          )
-        ) : (
-          <p className="text-sm text-gray-500">Turn findings into a priced quote in one click.</p>
-        )}
       </Card>
     </div>
   );

@@ -1,7 +1,7 @@
 from rest_framework import status
 from rest_framework.response import Response
 
-from shared.exceptions import NotFound
+from shared.exceptions import NotFound, ValidationError
 from shared.tenancy import TenantAPIView, TenantScopedViewSet
 
 from ..models import CatalogItem, Quote
@@ -12,6 +12,7 @@ from ..services.manage_quote import (
     create_quote,
     remove_line_item,
     send_quote,
+    set_quote_tax_rate,
 )
 from .serializers import (
     AddLineItemSerializer,
@@ -43,6 +44,9 @@ class QuoteListView(TenantAPIView):
         customer = request.query_params.get("customer")
         if customer:
             quotes = quotes.filter(customer_id=customer)
+        inspection = request.query_params.get("inspection")
+        if inspection:
+            quotes = quotes.filter(inspection_id=inspection)
         return self.paginated(quotes, QuoteSerializer)
 
     def post(self, request, organization_id):
@@ -62,7 +66,7 @@ class QuoteListView(TenantAPIView):
 
 
 class QuoteDetailView(TenantAPIView):
-    required_permission = "customer.view"
+    required_permissions = {"GET": "customer.view", "PATCH": "quote.manage"}
 
     def get(self, request, organization_id, quote_id):
         quote = Quote.objects.filter(
@@ -70,6 +74,19 @@ class QuoteDetailView(TenantAPIView):
         ).prefetch_related("line_items").first()
         if quote is None:
             raise NotFound("Quote not found.")
+        return Response(QuoteSerializer(quote).data)
+
+    def patch(self, request, organization_id, quote_id):
+        # Currently the only editable quote field is the tax rate (draft only).
+        from decimal import Decimal, InvalidOperation
+
+        try:
+            tax_rate = Decimal(str(request.data.get("tax_rate", "0")))
+        except (InvalidOperation, TypeError) as exc:
+            raise ValidationError("Invalid tax rate.") from exc
+        quote = set_quote_tax_rate(
+            organization_id=self.organization.id, quote_id=quote_id, tax_rate=tax_rate
+        )
         return Response(QuoteSerializer(quote).data)
 
 
