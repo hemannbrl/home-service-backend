@@ -313,7 +313,17 @@ export type AIRequest = {
   inspection: string | null;
   kind: string;
   model_name: string;
-  output_json: { summary?: string; priority_findings?: unknown[] };
+  output_json: {
+    summary?: string;
+    priority_findings?: unknown[];
+    // finding-draft fields
+    title?: string;
+    category?: string;
+    description?: string;
+    severity?: string;
+    estimated_urgency?: string;
+    recommended_action?: string;
+  };
   accepted: boolean;
   created_at: string;
 };
