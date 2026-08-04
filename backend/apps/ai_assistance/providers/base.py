@@ -38,3 +38,9 @@ class AIProvider(abc.ABC):
         base64-encoded image plus the prompt. Providers without vision may leave
         the default, which signals the capability is unavailable."""
         raise NotImplementedError("This provider does not support image analysis.")
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        """Return one embedding vector per input text. Used to rank a report's
+        findings by relevance to a question. Providers without embeddings may
+        leave the default; callers fall back to no ranking."""
+        raise NotImplementedError("This provider does not support embeddings.")

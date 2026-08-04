@@ -135,12 +135,13 @@ REPORT_QA_SCHEMA = {
 }
 
 
-def build_report_qa_prompt(context, question: str) -> str:
+def build_report_qa_prompt(context, question: str, findings=None) -> str:
+    findings = context.findings if findings is None else findings
     lines = [f"Property: {context.inspection.property.full_address}" if context.inspection else ""]
     lines.append("Inspection findings (severity | title | recommended action):")
-    for f in context.findings:
+    for f in findings:
         lines.append(f"- {f.severity} | {f.title} | {f.recommended_action or '-'}")
-    if not context.findings:
+    if not findings:
         lines.append("- (no findings recorded)")
     lines.append("")
     lines.append(f"Homeowner's question: {question.strip()}")
