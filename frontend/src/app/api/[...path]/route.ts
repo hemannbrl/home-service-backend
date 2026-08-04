@@ -36,7 +36,11 @@ async function proxy(req: NextRequest) {
   out.delete("transfer-encoding");
   out.delete("set-cookie");
 
-  const res = new NextResponse(body, { status: resp.status, headers: out });
+  // A response with a body-forbidden status (204/205/304, 1xx) must be built with
+  // a null body — passing one (even empty) throws and would surface as a proxy 500.
+  // Django's logout returns 204, so this path is hit on every sign-out.
+  const bodyForbidden = [101, 103, 204, 205, 304].includes(resp.status);
+  const res = new NextResponse(bodyForbidden ? null : body, { status: resp.status, headers: out });
   for (const cookie of resp.headers.getSetCookie?.() ?? []) {
     res.headers.append("set-cookie", cookie);
   }
