@@ -323,6 +323,10 @@ export type AIRequest = {
     severity?: string;
     estimated_urgency?: string;
     recommended_action?: string;
+    // quote-suggestion + narrative fields
+    line_items?: { finding_id: string; catalog_sku: string; quantity: number; description: string }[];
+    narrative?: string;
+    whats_urgent?: string[];
   };
   accepted: boolean;
   created_at: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "@/lib/endpoints";
 import { toApiError } from "@/lib/api";
@@ -11,7 +12,9 @@ const SEVERITIES = ["info", "low", "medium", "high", "critical"];
 
 export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspectionId: string }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const [finding, setFinding] = useState({ title: "", severity: "medium", recommended_action: "" });
+  const [quoteSuggestion, setQuoteSuggestion] = useState<AIRequest | null>(null);
   const [ai, setAi] = useState<AIRequest | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -71,6 +74,18 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
       setNote("");
       qc.invalidateQueries({ queryKey: ["findings", orgId, inspectionId] });
     },
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  const suggestQuote = useMutation({
+    mutationFn: () => endpoints.suggestQuote(orgId, inspectionId),
+    onSuccess: (r) => setQuoteSuggestion(r),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  const confirmQuote = useMutation({
+    mutationFn: () => endpoints.confirmQuoteSuggestion(orgId, quoteSuggestion!.id),
+    onSuccess: (q) => router.push(`/app/${orgId}/quotes/${q.id}`),
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
@@ -227,6 +242,37 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
           ))}
           {reports && reports.length === 0 && <p className="text-sm text-gray-500">No reports yet.</p>}
         </div>
+      </Card>
+
+      {/* Quote from findings */}
+      <Card>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-medium">Quote</h3>
+          <Button variant="secondary" onClick={() => suggestQuote.mutate()} disabled={suggestQuote.isPending}>
+            {suggestQuote.isPending ? "Analyzing…" : "✨ Suggest from findings"}
+          </Button>
+        </div>
+        {quoteSuggestion ? (
+          (quoteSuggestion.output_json.line_items?.length ?? 0) > 0 ? (
+            <div>
+              <p className="text-sm text-gray-600">
+                {quoteSuggestion.output_json.line_items!.length} service
+                {quoteSuggestion.output_json.line_items!.length === 1 ? "" : "s"} suggested from your findings.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <Button onClick={() => confirmQuote.mutate()} disabled={confirmQuote.isPending}>
+                  {confirmQuote.isPending ? "Creating…" : "Create draft quote"}
+                </Button>
+                <Button variant="secondary" onClick={() => setQuoteSuggestion(null)}>Discard</Button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-gray-400">Prices come from your catalog — review before sending.</p>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">No billable work suggested from the current findings.</p>
+          )
+        ) : (
+          <p className="text-sm text-gray-500">Turn findings into a priced quote in one click.</p>
+        )}
       </Card>
     </div>
   );

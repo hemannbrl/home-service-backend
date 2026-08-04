@@ -61,3 +61,37 @@ def validate_rewrite(data: dict) -> dict:
     if not title:
         raise ValidationError("AI rewrite missing a title.")
     return {"title": title, "recommended_action": str(data.get("recommended_action", "")).strip()}
+
+
+def validate_quote_suggestion(
+    data: dict, *, valid_finding_ids: set[str], valid_skus: set[str]
+) -> dict:
+    """Keep only line items that reference a real finding and a real catalog SKU;
+    drop anything the model invented, and clamp quantity to a positive number."""
+    cleaned = []
+    for item in data.get("line_items", []) or []:
+        fid = str(item.get("finding_id", ""))
+        sku = str(item.get("catalog_sku", ""))
+        if fid not in valid_finding_ids or sku not in valid_skus:
+            continue
+        try:
+            qty = float(item.get("quantity", 1) or 1)
+        except (TypeError, ValueError):
+            qty = 1.0
+        cleaned.append(
+            {
+                "finding_id": fid,
+                "catalog_sku": sku,
+                "quantity": max(qty, 1.0),
+                "description": str(item.get("description", "")).strip(),
+            }
+        )
+    return {"line_items": cleaned}
+
+
+def validate_homeowner_narrative(data: dict) -> dict:
+    narrative = data.get("narrative")
+    if not isinstance(narrative, str) or not narrative.strip():
+        raise ValidationError("AI narrative missing.")
+    urgent = [str(x).strip() for x in (data.get("whats_urgent") or []) if str(x).strip()]
+    return {"narrative": narrative.strip(), "whats_urgent": urgent}
