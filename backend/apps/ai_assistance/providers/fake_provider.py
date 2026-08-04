@@ -20,6 +20,18 @@ class FakeProvider(AIProvider):
             completion_tokens=20,
         )
 
+    def analyze_image(
+        self, *, system: str, prompt: str, schema: dict, image_b64: str, tier: str = "fast"
+    ) -> AIResult:
+        # The image is ignored; produce a plausible schema-shaped result so the
+        # whole vision flow (capture → draft → confirm) works offline.
+        return AIResult(
+            data=_shape_from_schema(schema, prompt),
+            model=f"fake-vision-{tier}",
+            prompt_tokens=10,
+            completion_tokens=20,
+        )
+
 
 def _shape_from_schema(schema: dict, prompt: str) -> dict:
     """Build a plausible object that satisfies ``schema`` (recursively), so the whole

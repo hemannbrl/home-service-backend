@@ -120,6 +120,24 @@ export function ReviewPanel({
     },
   });
 
+  const photoFinding = useMutation({
+    mutationFn: (imageB64: string) => endpoints.photoFinding(orgId, inspectionId, imageB64),
+    onSuccess: (r) => setDraft(r),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file
+    if (!file || locked) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const b64 = String(reader.result).split(",")[1] ?? "";
+      if (b64) photoFinding.mutate(b64);
+    };
+    reader.readAsDataURL(file);
+  }
+
   // Keep the queued list in sync, and refresh it when connectivity returns.
   useEffect(() => {
     const refresh = () => setQueued(listCaptures(inspectionId));
@@ -198,6 +216,13 @@ export function ReviewPanel({
             >
               {draftFinding.isPending ? "Drafting…" : isOnline() ? "✨ Draft" : "Queue"}
             </Button>
+            <label
+              className={`inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-brand hover:text-brand ${locked ? "pointer-events-none opacity-50" : ""}`}
+              title="Draft a finding from a photo"
+            >
+              {photoFinding.isPending ? "Reading…" : "📷 Photo"}
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} disabled={locked} />
+            </label>
           </div>
           {queued.length > 0 && (
             <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">

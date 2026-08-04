@@ -59,6 +59,27 @@ FINDING_DRAFT_SCHEMA = {
 }
 
 
+# --- Finding from a photo (vision) ------------------------------------------
+PHOTO_TO_FINDING_PROMPT_VERSION = "finding-photo-v1"
+
+PHOTO_TO_FINDING_SYSTEM = (
+    "You are helping a home inspector document a defect visible in a photo. Describe "
+    "only what is clearly visible; do not speculate about causes you can't see or "
+    "invent measurements. If nothing notable is visible, return a low-severity, "
+    "informational finding. Everything is a draft the inspector confirms."
+)
+
+
+def build_photo_finding_prompt(inspection) -> str:
+    return (
+        f"Property: {inspection.property.full_address}\n\n"
+        "Structure the defect visible in this photo into one finding. Choose severity "
+        f"from {SEVERITIES} and estimated_urgency from {URGENCIES} based only on what "
+        "is visible; if unclear, pick the lower option. Write a concise professional "
+        "title and a homeowner-actionable recommended_action."
+    )
+
+
 def build_finding_note_prompt(inspection, note: str) -> str:
     """Turn a raw field note into the facts+instruction body for a finding draft."""
     return (

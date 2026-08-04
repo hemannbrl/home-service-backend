@@ -4,6 +4,7 @@ from apps.ai_assistance.models import AIRequestKind
 from apps.ai_assistance.services.field_capture import (
     create_finding_from_ai_request,
     draft_finding_from_note,
+    draft_finding_from_photo,
     rewrite_finding,
 )
 from apps.customers.models import Customer
@@ -119,6 +120,33 @@ def test_client_key_is_idempotent(make_org, make_user):
     assert AIRequest.objects.filter(
         organization=org, kind=AIRequestKind.FINDING_FROM_NOTE, client_key="capture-abc"
     ).count() == 1
+
+
+def test_photo_finding_draft_then_confirm(make_user, make_org):
+    import base64
+
+    owner = make_user()
+    org = make_org(owner)
+    inspection = _inspection(org)
+    img = base64.b64encode(b"fake-image-bytes").decode()
+    draft = draft_finding_from_photo(
+        organization_id=org.id, inspection_id=inspection.id, image_b64=img
+    )
+    assert draft.kind == AIRequestKind.PHOTO_TO_FINDING
+    assert draft.model_name.startswith("fake-vision")
+    assert Finding.objects.filter(inspection=inspection).count() == 0  # not filed yet
+
+    finding = create_finding_from_ai_request(
+        request_id=draft.id, organization_id=org.id, accepted_by_id=owner.id
+    )
+    assert finding.inspection_id == inspection.id
+
+
+def test_photo_without_image_rejected(make_org, make_user):
+    org = make_org(make_user())
+    inspection = _inspection(org)
+    with pytest.raises(ValidationError):
+        draft_finding_from_photo(organization_id=org.id, inspection_id=inspection.id, image_b64="")
 
 
 def test_rewrite_returns_polished_draft(make_org, make_user):

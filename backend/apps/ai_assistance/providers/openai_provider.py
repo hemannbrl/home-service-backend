@@ -48,3 +48,44 @@ class OpenAIProvider(AIProvider):
             prompt_tokens=getattr(usage, "prompt_tokens", 0),
             completion_tokens=getattr(usage, "completion_tokens", 0),
         )
+
+    def analyze_image(
+        self, *, system: str, prompt: str, schema: dict, image_b64: str, tier: str = "fast"
+    ) -> AIResult:
+        from openai import OpenAI
+
+        model = self._model_for(tier)  # gpt-4o / gpt-4o-mini both accept image input
+        client = OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            timeout=getattr(settings, "OPENAI_TIMEOUT_SECONDS", 30),
+            max_retries=1,
+        )
+        response = client.chat.completions.create(
+            model=model,
+            temperature=0.2,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": "assistant_output", "schema": schema, "strict": False},
+            },
+            messages=[
+                {"role": "system", "content": system},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"},
+                        },
+                    ],
+                },
+            ],
+        )
+        content = response.choices[0].message.content or "{}"
+        usage = response.usage
+        return AIResult(
+            data=json.loads(content),
+            model=model,
+            prompt_tokens=getattr(usage, "prompt_tokens", 0),
+            completion_tokens=getattr(usage, "completion_tokens", 0),
+        )
