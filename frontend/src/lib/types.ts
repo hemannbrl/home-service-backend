@@ -327,11 +327,16 @@ export type AIRequest = {
     line_items?: { finding_id: string; catalog_sku: string; quantity: number; description: string }[];
     narrative?: string;
     whats_urgent?: string[];
-    // top-of-funnel: template / marketing
+    // top-of-funnel: template / marketing / intake
     name?: string;
     sections?: unknown[];
     subject?: string;
     body?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    preferred_time?: string;
+    notes?: string;
   };
   accepted: boolean;
   created_at: string;

@@ -34,6 +34,7 @@ export function ReviewPanel({
   const [note, setNote] = useState("");
   const [draft, setDraft] = useState<AIRequest | null>(null);
   const [queued, setQueued] = useState<QueuedCapture[]>([]);
+  const [narrative, setNarrative] = useState<AIRequest | null>(null);
 
   const { data: findings } = useQuery({
     queryKey: ["findings", orgId, inspectionId],
@@ -56,6 +57,24 @@ export function ReviewPanel({
   const genSummary = useMutation({
     mutationFn: () => endpoints.generateSummary(orgId, inspectionId),
     onSuccess: (r) => setAi(r),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  const genNarrative = useMutation({
+    mutationFn: () => endpoints.homeownerNarrative(orgId, inspectionId),
+    onSuccess: (r) => setNarrative(r),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  // Polish the current manual finding draft (title + recommended action) in place.
+  const polishFinding = useMutation({
+    mutationFn: () => endpoints.rewriteFinding(orgId, inspectionId, finding.title, finding.recommended_action),
+    onSuccess: (r) =>
+      setFinding((f) => ({
+        ...f,
+        title: r.output_json.title ?? f.title,
+        recommended_action: r.output_json.recommended_action ?? f.recommended_action,
+      })),
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
@@ -248,7 +267,42 @@ export function ReviewPanel({
             value={finding.recommended_action}
             onChange={(e) => setFinding({ ...finding, recommended_action: e.target.value })}
           />
+          <Button
+            type="button"
+            variant="secondary"
+            className="md:col-span-3"
+            onClick={() => polishFinding.mutate()}
+            disabled={!finding.title.trim() || polishFinding.isPending || locked}
+          >
+            {polishFinding.isPending ? "Polishing…" : "✨ Polish wording"}
+          </Button>
         </form>
+      </Card>
+
+      {/* Homeowner-friendly narrative */}
+      <Card>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-medium">Homeowner summary</h3>
+          <Button variant="secondary" onClick={() => genNarrative.mutate()} disabled={genNarrative.isPending}>
+            {genNarrative.isPending ? "Generating…" : "Generate"}
+          </Button>
+        </div>
+        {narrative ? (
+          <div className="space-y-2">
+            <p className="rounded-md bg-gray-50 p-3 text-sm text-gray-700">{narrative.output_json.narrative}</p>
+            {(narrative.output_json.whats_urgent?.length ?? 0) > 0 && (
+              <div>
+                <Label>What&apos;s urgent</Label>
+                <ul className="mt-1 list-disc pl-5 text-sm text-gray-700">
+                  {narrative.output_json.whats_urgent!.map((u, i) => <li key={i}>{u}</li>)}
+                </ul>
+              </div>
+            )}
+            <p className="text-[11px] text-gray-400">Plain-language draft for the homeowner — review before sharing.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-gray-500">Generate a plain-language summary for the homeowner.</p>
+        )}
       </Card>
 
       {/* AI summary */}
