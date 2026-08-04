@@ -2,7 +2,6 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from apps.findings.api.serializers import FindingSerializer
-from apps.quotes.api.serializers import QuoteSerializer
 from shared.tenancy import TenantAPIView
 
 from ..services.field_capture import (
@@ -15,11 +14,7 @@ from ..services.generate_summary import (
     accept_ai_request,
     generate_summary,
 )
-from ..services.quote_ai import (
-    create_quote_from_ai_request,
-    homeowner_narrative,
-    suggest_quote_from_findings,
-)
+from ..services.quote_ai import homeowner_narrative
 from ..services.top_of_funnel import (
     create_template_from_ai_request,
     draft_marketing,
@@ -103,34 +98,6 @@ class ConfirmFindingDraftView(TenantAPIView):
             overrides=request.data.get("overrides") or None,
         )
         return Response(FindingSerializer(finding).data, status=status.HTTP_201_CREATED)
-
-
-class SuggestQuoteView(TenantAPIView):
-    """Draft quote line items from an inspection's findings (prices from catalog)."""
-
-    required_permission = "quote.manage"
-
-    def post(self, request, organization_id, inspection_id):
-        ai_request = suggest_quote_from_findings(
-            organization_id=self.organization.id,
-            inspection_id=inspection_id,
-            requested_by_id=request.user.id,
-        )
-        return Response(AIRequestSerializer(ai_request).data, status=status.HTTP_201_CREATED)
-
-
-class ConfirmQuoteSuggestionView(TenantAPIView):
-    """Confirm a quote suggestion into a real draft quote with priced line items."""
-
-    required_permission = "quote.manage"
-
-    def post(self, request, organization_id, request_id):
-        quote = create_quote_from_ai_request(
-            request_id=request_id,
-            organization_id=self.organization.id,
-            accepted_by_id=request.user.id,
-        )
-        return Response(QuoteSerializer(quote).data, status=status.HTTP_201_CREATED)
 
 
 class HomeownerNarrativeView(TenantAPIView):

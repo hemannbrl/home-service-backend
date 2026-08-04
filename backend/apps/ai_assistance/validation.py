@@ -63,32 +63,6 @@ def validate_rewrite(data: dict) -> dict:
     return {"title": title, "recommended_action": str(data.get("recommended_action", "")).strip()}
 
 
-def validate_quote_suggestion(
-    data: dict, *, valid_finding_ids: set[str], valid_skus: set[str]
-) -> dict:
-    """Keep only line items that reference a real finding and a real catalog SKU;
-    drop anything the model invented, and clamp quantity to a positive number."""
-    cleaned = []
-    for item in data.get("line_items", []) or []:
-        fid = str(item.get("finding_id", ""))
-        sku = str(item.get("catalog_sku", ""))
-        if fid not in valid_finding_ids or sku not in valid_skus:
-            continue
-        try:
-            qty = float(item.get("quantity", 1) or 1)
-        except (TypeError, ValueError):
-            qty = 1.0
-        cleaned.append(
-            {
-                "finding_id": fid,
-                "catalog_sku": sku,
-                "quantity": max(qty, 1.0),
-                "description": str(item.get("description", "")).strip(),
-            }
-        )
-    return {"line_items": cleaned}
-
-
 def validate_intake(data: dict) -> dict:
     fields = ["name", "email", "phone", "address", "preferred_time", "notes"]
     return {f: str(data.get(f, "") or "").strip() for f in fields}
