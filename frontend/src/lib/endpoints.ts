@@ -221,6 +221,16 @@ export const endpoints = {
   // --- Quotes ---
   listQuotes: (orgId: string, customer?: string) =>
     api.get<Paginated<Quote>>(`${org(orgId)}/quotes/`, { params: { customer } }).then((r) => r.data.results),
+  getInspectionQuote: (orgId: string, inspectionId: string) =>
+    api
+      .get<Paginated<Quote>>(`${org(orgId)}/quotes/`, { params: { inspection: inspectionId } })
+      .then((r) => r.data.results[0] ?? null),
+  listCatalog: (orgId: string) =>
+    api
+      .get<Paginated<{ id: string; name: string; sku: string; unit: string; unit_price: string }>>(
+        `${org(orgId)}/catalog-items/`,
+      )
+      .then((r) => r.data.results),
   getQuote: (orgId: string, id: string) =>
     api.get<Quote>(`${org(orgId)}/quotes/${id}/`).then((r) => r.data),
   createQuote: (orgId: string, body: { customer: string; inspection?: string; tax_rate?: string }) =>
@@ -229,6 +239,8 @@ export const endpoints = {
     api.post(`${org(orgId)}/quotes/${quoteId}/line-items/`, body).then((r) => r.data),
   sendQuote: (orgId: string, quoteId: string) =>
     api.post<Quote>(`${org(orgId)}/quotes/${quoteId}/send/`).then((r) => r.data),
+  updateQuoteTax: (orgId: string, quoteId: string, taxRate: string) =>
+    api.patch<Quote>(`${org(orgId)}/quotes/${quoteId}/`, { tax_rate: taxRate }).then((r) => r.data),
 
   // --- Developer API (GROW-4) ---
   listApiTokens: (orgId: string) =>

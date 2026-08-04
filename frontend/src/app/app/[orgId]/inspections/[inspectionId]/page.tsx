@@ -14,6 +14,7 @@ import { useToast } from "@/components/toast";
 import type { InspectionDetail, TemplateField } from "@/lib/types";
 import { FieldControl } from "./FieldControl";
 import { ReviewPanel } from "./ReviewPanel";
+import { QuotePanel } from "./QuotePanel";
 
 const STAGE_GUIDANCE: Record<string, string> = {
   draft: "Fill each section below (answers save as you go) and add findings. Generate a PDF preview any time, then Send to client when you're ready.",
@@ -163,11 +164,20 @@ export default function InspectionExecutionPage() {
         ))}
       </div>
 
-      {/* Findings, AI summary, and Generate PDF live right here — always available
-          alongside the template so the inspector can add findings and preview the
-          report while filling, not behind a separate review stage. */}
+      {/* Two deliverables, clearly separated: the report (findings → PDF) and the
+          quote (line items → priced follow-up). Both editable until sent. */}
       {inspection.status !== "cancelled" && (
-        <ReviewPanel orgId={orgId} inspectionId={inspectionId} />
+        <>
+          <ReviewPanel orgId={orgId} inspectionId={inspectionId} locked={inspection.status === "published"} />
+          {/* The quote runs on its own lifecycle (editable while it's a draft), so
+              the inspector can still build & send it after the report has gone out. */}
+          <QuotePanel
+            orgId={orgId}
+            inspectionId={inspectionId}
+            customerId={inspection.customer}
+            locked={false}
+          />
+        </>
       )}
 
       <ActionBar inspection={inspection} orgId={orgId} onAction={(n) => action.mutate(n)} busy={action.isPending} sendUnlocked={sendUnlocked} />
@@ -197,11 +207,8 @@ function ActionBar({
   if (status === "published") {
     return (
       <Callout tone="info" className="mt-6">
-        Report sent to the homeowner. A draft <strong>quote</strong> was created —{" "}
-        <Link href={`/app/${orgId}/customers/${inspection.customer}`} className="font-medium underline">
-          prepare &amp; send it
-        </Link>
-        . See the email &amp; report link in{" "}
+        Report sent to the homeowner. Finish the <strong>quote</strong> in the Quote section above, then send it for
+        approval. See the email &amp; report link in{" "}
         <Link href={`/app/${orgId}/activity`} className="font-medium underline">
           Activity
         </Link>
@@ -231,9 +238,9 @@ function ActionBar({
         </p>
       )}
       <p className="mt-2 text-sm text-gray-500">
-        <strong>Save</strong> keeps your progress so you can finish later. <strong>Generate PDF</strong> (above) builds
-        a report from your current answers and findings to preview. <strong>Send to client</strong> finalizes the
-        inspection, emails the report to the homeowner, and creates a quote.
+        <strong>Save</strong> keeps your progress so you can finish later. <strong>Send to client</strong> finalizes the
+        inspection and emails the <strong>report</strong> to the homeowner. The <strong>quote</strong> is separate —
+        build and send it from the Quote section above (before or after sending the report).
       </p>
     </div>
   );

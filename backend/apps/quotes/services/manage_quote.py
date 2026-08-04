@@ -118,6 +118,18 @@ def add_line_item(command: AddLineItemCommand) -> QuoteLineItem:
 
 
 @transaction.atomic
+def set_quote_tax_rate(*, organization_id: UUID, quote_id: UUID, tax_rate: Decimal) -> Quote:
+    """Update the tax rate on a draft quote and recompute totals."""
+    quote = _editable_quote(quote_id, organization_id)
+    if tax_rate < Decimal("0") or tax_rate > Decimal("1"):
+        raise ValidationError("Tax rate must be between 0 and 1.")
+    quote.tax_rate = tax_rate
+    quote.save(update_fields=["tax_rate", "updated_at"])
+    recalculate(quote)
+    return quote
+
+
+@transaction.atomic
 def remove_line_item(*, organization_id: UUID, quote_id: UUID, line_item_id: UUID) -> Quote:
     quote = _editable_quote(quote_id, organization_id)
     deleted, _ = QuoteLineItem.objects.filter(id=line_item_id, quote=quote).delete()
