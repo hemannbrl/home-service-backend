@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from .base import AIAction, ModelTier, TrustPolicy
 from .executive_summary import ExecutiveSummaryAction
+from .finding_from_note import FindingFromNoteAction, RewriteFindingAction
 from .registry import all_actions, get_action, register
 
 register(ExecutiveSummaryAction())
+register(FindingFromNoteAction())
+register(RewriteFindingAction())
 
 __all__ = [
     "AIAction",

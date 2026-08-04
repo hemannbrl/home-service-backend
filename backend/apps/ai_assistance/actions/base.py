@@ -44,15 +44,17 @@ class AIAction(abc.ABC):
     audience: str = "inspector"  # "inspector" | "homeowner"
 
     @abc.abstractmethod
-    def build_prompt(self, context) -> str:
-        """Serialize the grounding facts into the model prompt body."""
+    def build_prompt(self, context, payload: dict) -> str:
+        """Serialize the grounding facts (+ per-call ``payload``) into the prompt."""
 
     @abc.abstractmethod
     def validate(self, data: dict, context) -> dict:
         """Reject/repair the model output; returns the cleaned object to store."""
 
-    def run(self, *, context, requested_by_id: UUID | None = None) -> AIRequest:
-        prompt = self.build_prompt(context)
+    def run(
+        self, *, context, payload: dict | None = None, requested_by_id: UUID | None = None
+    ) -> AIRequest:
+        prompt = self.build_prompt(context, payload or {})
         input_hash = hashlib.sha256(f"{self.prompt_version}\n{prompt}".encode()).hexdigest()
 
         # External call — deliberately outside any DB transaction (HSI-17).

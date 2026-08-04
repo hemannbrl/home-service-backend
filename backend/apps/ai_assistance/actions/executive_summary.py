@@ -25,7 +25,7 @@ class ExecutiveSummaryAction(AIAction):
     trust = TrustPolicy.APPROVE
     audience = "inspector"
 
-    def build_prompt(self, context) -> str:
+    def build_prompt(self, context, payload: dict) -> str:
         return build_inspection_facts(context.inspection)
 
     def validate(self, data: dict, context) -> dict:

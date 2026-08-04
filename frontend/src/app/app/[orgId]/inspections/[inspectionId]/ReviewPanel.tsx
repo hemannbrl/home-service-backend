@@ -14,6 +14,8 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
   const [finding, setFinding] = useState({ title: "", severity: "medium", recommended_action: "" });
   const [ai, setAi] = useState<AIRequest | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState<AIRequest | null>(null);
 
   const { data: findings } = useQuery({
     queryKey: ["findings", orgId, inspectionId],
@@ -56,6 +58,22 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
     onError: (e) => setMsg(toApiError(e).detail),
   });
 
+  const draftFinding = useMutation({
+    mutationFn: () => endpoints.draftFinding(orgId, inspectionId, note),
+    onSuccess: (r) => setDraft(r),
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
+  const confirmDraft = useMutation({
+    mutationFn: () => endpoints.confirmFindingDraft(orgId, draft!.id),
+    onSuccess: () => {
+      setDraft(null);
+      setNote("");
+      qc.invalidateQueries({ queryKey: ["findings", orgId, inspectionId] });
+    },
+    onError: (e) => setMsg(toApiError(e).detail),
+  });
+
   return (
     <div className="mt-8 space-y-4">
       <h2 className="text-lg font-semibold">Findings, summary &amp; report</h2>
@@ -64,6 +82,48 @@ export function ReviewPanel({ orgId, inspectionId }: { orgId: string; inspection
       {/* Findings */}
       <Card>
         <h3 className="mb-3 font-medium">Findings</h3>
+
+        {/* AI quick-capture: a field note → a drafted finding the inspector confirms */}
+        <div className="mb-4 rounded-lg border border-dashed border-brand/40 bg-brand/5 p-3">
+          <Label>Quick capture — dictate or type a note, get a drafted finding</Label>
+          <div className="mt-1 flex gap-2">
+            <Input
+              placeholder="e.g. cracked shingles on south slope, needs repair soon"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && note.trim()) draftFinding.mutate();
+              }}
+            />
+            <Button
+              variant="secondary"
+              onClick={() => draftFinding.mutate()}
+              disabled={!note.trim() || draftFinding.isPending}
+            >
+              {draftFinding.isPending ? "Drafting…" : "✨ Draft"}
+            </Button>
+          </div>
+          {draft && (
+            <div className="mt-3 rounded-md border border-gray-200 bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm font-medium">{draft.output_json.title}</div>
+                {draft.output_json.severity && (
+                  <Badge tone={draft.output_json.severity}>{draft.output_json.severity}</Badge>
+                )}
+              </div>
+              {draft.output_json.recommended_action && (
+                <div className="mt-1 text-xs text-gray-500">{draft.output_json.recommended_action}</div>
+              )}
+              <div className="mt-2 flex gap-2">
+                <Button onClick={() => confirmDraft.mutate()} disabled={confirmDraft.isPending}>
+                  {confirmDraft.isPending ? "Adding…" : "Add to inspection"}
+                </Button>
+                <Button variant="secondary" onClick={() => setDraft(null)}>Discard</Button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-gray-400">AI draft — review before adding.</p>
+            </div>
+          )}
+        </div>
         <div className="mb-3 space-y-2">
           {(findings ?? []).map((f) => (
             <div key={f.id} className="flex items-center justify-between rounded-md border border-gray-100 p-2">

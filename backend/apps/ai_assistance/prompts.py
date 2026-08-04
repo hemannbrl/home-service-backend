@@ -39,6 +39,63 @@ EXECUTIVE_SUMMARY_SCHEMA = {
 }
 
 
+SEVERITIES = ["info", "low", "medium", "high", "critical"]
+URGENCIES = ["routine", "soon", "urgent", "immediate"]
+
+# --- Finding from a field note (voice-transcribed or typed) ------------------
+FINDING_FROM_NOTE_PROMPT_VERSION = "finding-note-v1"
+
+FINDING_DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "category": {"type": "string"},
+        "description": {"type": "string"},
+        "severity": {"type": "string", "enum": SEVERITIES},
+        "estimated_urgency": {"type": "string", "enum": URGENCIES},
+        "recommended_action": {"type": "string"},
+    },
+    "required": ["title", "severity"],
+}
+
+
+def build_finding_note_prompt(inspection, note: str) -> str:
+    """Turn a raw field note into the facts+instruction body for a finding draft."""
+    return (
+        f"Property: {inspection.property.full_address}\n"
+        f"Inspector's raw note (transcribed from voice or typed on-site):\n"
+        f'"""{note.strip()}"""\n\n'
+        "Structure this single observation into one finding. Do not add defects the "
+        "note doesn't mention. Choose severity from "
+        f"{SEVERITIES} and estimated_urgency from {URGENCIES} based only on what the "
+        "note says; if unclear, pick the lower option. Write a concise professional "
+        "title and a recommended_action a homeowner can act on."
+    )
+
+
+# --- Rewrite a rough finding into clean, consistent language -----------------
+REWRITE_FINDING_PROMPT_VERSION = "rewrite-finding-v1"
+
+REWRITE_FINDING_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "recommended_action": {"type": "string"},
+    },
+    "required": ["title"],
+}
+
+
+def build_rewrite_finding_prompt(title: str, note: str) -> str:
+    return (
+        "Rewrite this inspector's finding into clear, professional, customer-facing "
+        "language. Keep the same meaning and severity — do not add new defects or "
+        "recommendations.\n"
+        f"Title: {title.strip()}\n"
+        f"Notes: {note.strip() or '-'}"
+    )
+
+
 def build_inspection_facts(inspection) -> str:
     """Serialize the human-entered facts of an inspection into a prompt body."""
     lines: list[str] = []

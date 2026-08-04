@@ -8,6 +8,8 @@ class AIRequestKind(models.TextChoices):
     EXECUTIVE_SUMMARY = "executive_summary", "Executive summary"
     REWRITE_NOTE = "rewrite_note", "Rewrite note"
     GROUP_FINDINGS = "group_findings", "Group findings"
+    FINDING_FROM_NOTE = "finding_from_note", "Finding from note"
+    REWRITE_FINDING = "rewrite_finding", "Rewrite finding"
 
 
 class AIRequest(BaseModel):
