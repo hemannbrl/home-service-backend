@@ -2,4 +2,4 @@
 
 sentry-sdk>=2.14
 # PDF rendering worker: install chromium with `playwright install --with-deps chromium`.
-playwright>=1.47
+playwright>=1.62.0

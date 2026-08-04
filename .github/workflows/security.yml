@@ -14,7 +14,7 @@ jobs:
   secret-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Run the gitleaks binary directly (no PR-comment API calls / write perms):
       # scan the working tree and fail on any finding.
       - name: gitleaks (fails the build on any leaked secret)
@@ -25,7 +25,7 @@ jobs:
   filesystem-vuln-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Report-only for now: adopting scanning on an existing codebase, triage the
       # findings first. Set `--exit-code 1` to ENFORCE once the backlog is clean.
       # Trivy is installed directly (not via a pinned action) for stability.
@@ -41,7 +41,7 @@ jobs:
   dependency-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: pip-audit (report; triage findings)
