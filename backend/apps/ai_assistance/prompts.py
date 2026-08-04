@@ -141,6 +141,36 @@ def build_quote_suggest_prompt(context) -> str:
     return "\n".join(lines)
 
 
+# --- Homeowner report Q&A ---------------------------------------------------
+REPORT_QA_PROMPT_VERSION = "report-qa-v1"
+
+REPORT_QA_SYSTEM = (
+    "You answer a homeowner's question about their home-inspection report. Use ONLY "
+    "the findings provided below. If the report doesn't contain the answer, say you "
+    "don't have that information and suggest they contact their inspector. Never "
+    "invent defects, give a safety certification, quote a price, or offer advice not "
+    "grounded in the findings. Plain, reassuring language."
+)
+
+REPORT_QA_SCHEMA = {
+    "type": "object",
+    "properties": {"answer": {"type": "string"}},
+    "required": ["answer"],
+}
+
+
+def build_report_qa_prompt(context, question: str) -> str:
+    lines = [f"Property: {context.inspection.property.full_address}" if context.inspection else ""]
+    lines.append("Inspection findings (severity | title | recommended action):")
+    for f in context.findings:
+        lines.append(f"- {f.severity} | {f.title} | {f.recommended_action or '-'}")
+    if not context.findings:
+        lines.append("- (no findings recorded)")
+    lines.append("")
+    lines.append(f"Homeowner's question: {question.strip()}")
+    return "\n".join(lines)
+
+
 # --- Homeowner-friendly report narrative ------------------------------------
 HOMEOWNER_NARRATIVE_PROMPT_VERSION = "homeowner-narrative-v1"
 

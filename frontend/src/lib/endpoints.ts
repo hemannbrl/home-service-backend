@@ -323,6 +323,8 @@ export const endpoints = {
   publicReportComment: (token: string, body: { author_name?: string; body: string }) =>
     api.post(`/public/reports/${token}/comments/`, body).then((r) => r.data),
   publicReportConfirm: (token: string) => api.post(`/public/reports/${token}/confirm/`).then((r) => r.data),
+  publicReportAsk: (token: string, question: string) =>
+    api.post<{ answer: string }>(`/public/reports/${token}/ask/`, { question }).then((r) => r.data),
   publicAddRepairItem: (token: string, body: { finding_id?: string; title: string; severity?: string; action?: string; note?: string; author_name?: string }) =>
     api.post(`/public/reports/${token}/repair-items/`, body).then((r) => r.data),
   publicRemoveRepairItem: (token: string, itemId: string) =>
