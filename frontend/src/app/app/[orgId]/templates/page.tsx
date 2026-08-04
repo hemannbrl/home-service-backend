@@ -10,6 +10,7 @@ import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Skeleton } f
 import { Callout } from "@/components/callout";
 import { toApiError } from "@/lib/api";
 import { useToast } from "@/components/toast";
+import { GenerateTemplate } from "./GenerateTemplate";
 
 export default function TemplatesPage() {
   const { orgId } = useParams<{ orgId: string }>();
@@ -53,6 +54,10 @@ export default function TemplatesPage() {
   return (
     <div>
       <PageHeader title="Inspection templates" subtitle="Reusable checklists your technicians fill out in the field." />
+
+      <div className="mb-6">
+        <GenerateTemplate orgId={orgId} />
+      </div>
 
       {/* Start from an example */}
       {starters && starters.length > 0 && (

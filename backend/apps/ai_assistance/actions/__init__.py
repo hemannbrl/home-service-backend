@@ -12,6 +12,11 @@ from .finding_from_note import FindingFromNoteAction, RewriteFindingAction
 from .quote_suggest import HomeownerNarrativeAction, QuoteSuggestAction
 from .registry import all_actions, get_action, register
 from .report_qa import ReportQAAction
+from .top_of_funnel import (
+    IntakeParseAction,
+    MarketingDraftAction,
+    TemplateGenerateAction,
+)
 
 register(ExecutiveSummaryAction())
 register(FindingFromNoteAction())
@@ -19,6 +24,9 @@ register(RewriteFindingAction())
 register(QuoteSuggestAction())
 register(HomeownerNarrativeAction())
 register(ReportQAAction())
+register(IntakeParseAction())
+register(TemplateGenerateAction())
+register(MarketingDraftAction())
 
 __all__ = [
     "AIAction",

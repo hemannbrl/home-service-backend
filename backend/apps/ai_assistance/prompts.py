@@ -184,6 +184,92 @@ HOMEOWNER_NARRATIVE_SCHEMA = {
 }
 
 
+# --- Parse a freeform intake request ----------------------------------------
+INTAKE_PARSE_PROMPT_VERSION = "intake-parse-v1"
+INTAKE_SYSTEM = (
+    "Extract structured contact and booking details from a homeowner's message. "
+    "Only use what is stated — leave a field empty if it isn't mentioned, and never "
+    "invent contact information."
+)
+INTAKE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "email": {"type": "string"},
+        "phone": {"type": "string"},
+        "address": {"type": "string"},
+        "preferred_time": {"type": "string"},
+        "notes": {"type": "string"},
+    },
+}
+
+
+def build_intake_prompt(text: str) -> str:
+    return f'Homeowner message:\n"""{text.strip()}"""'
+
+
+# --- Generate an inspection template ----------------------------------------
+TEMPLATE_GENERATE_PROMPT_VERSION = "template-generate-v1"
+TEMPLATE_FIELD_TYPES = ["text", "boolean", "number", "photo", "select"]
+TEMPLATE_SYSTEM = (
+    "You design home-inspection checklist templates. Produce clear sections and "
+    "fields appropriate to the requested inspection type. Each field type must be one "
+    f"of {TEMPLATE_FIELD_TYPES}."
+)
+TEMPLATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "sections": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "label": {"type": "string"},
+                                "type": {"type": "string", "enum": TEMPLATE_FIELD_TYPES},
+                            },
+                            "required": ["label", "type"],
+                        },
+                    },
+                },
+                "required": ["title", "fields"],
+            },
+        },
+    },
+    "required": ["name", "sections"],
+}
+
+
+def build_template_prompt(prompt: str) -> str:
+    return (
+        f"Design an inspection template for: {prompt.strip()}\n"
+        "Use 3–6 sections with a few relevant fields each."
+    )
+
+
+# --- Draft a marketing campaign ---------------------------------------------
+MARKETING_DRAFT_PROMPT_VERSION = "marketing-draft-v1"
+MARKETING_SYSTEM = (
+    "You draft short, friendly marketing emails for a home-service company. Keep it "
+    "concise and honest — no spammy claims or guarantees."
+)
+MARKETING_SCHEMA = {
+    "type": "object",
+    "properties": {"subject": {"type": "string"}, "body": {"type": "string"}},
+    "required": ["subject", "body"],
+}
+
+
+def build_marketing_prompt(goal: str) -> str:
+    return f"Draft a campaign email for this goal: {goal.strip()}"
+
+
 def build_inspection_facts(inspection) -> str:
     """Serialize the human-entered facts of an inspection into a prompt body."""
     lines: list[str] = []

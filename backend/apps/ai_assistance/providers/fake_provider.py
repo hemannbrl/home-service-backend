@@ -22,24 +22,23 @@ class FakeProvider(AIProvider):
 
 
 def _shape_from_schema(schema: dict, prompt: str) -> dict:
-    """Build a minimal object satisfying the top-level required keys of a schema."""
-    result: dict = {}
-    props = schema.get("properties", {})
-    for key, spec in props.items():
-        result[key] = _default_for(key, spec)
-    return result
+    """Build a plausible object that satisfies ``schema`` (recursively), so the whole
+    workflow can be exercised offline. Arrays get one shaped element; enum strings
+    pick the first allowed value; objects recurse into their properties."""
+    return _default_for("root", schema)
 
 
 def _default_for(key: str, spec: dict):
     spec_type = spec.get("type")
     if spec_type == "string":
-        return f"Draft {key} generated from inspection facts for review."
+        enum = spec.get("enum")
+        return enum[0] if enum else f"Draft {key} generated from the provided facts for review."
     if spec_type == "array":
-        return []
+        return [_default_for(key, spec.get("items", {}))]
     if spec_type == "object":
-        return {}
+        return {k: _default_for(k, s) for k, s in spec.get("properties", {}).items()}
     if spec_type in ("integer", "number"):
-        return 0
+        return 1
     if spec_type == "boolean":
         return False
     return None
