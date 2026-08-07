@@ -1,0 +1,20 @@
+# Free always-on overlay — run the full prod stack behind Tailscale Funnel
+# instead of a public TLS edge with a purchased domain.
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml up -d
+#   sudo tailscale funnel 8080          # exposes https://<vm>.tailXXXX.ts.net
+#
+# Only the edge changes: it drops ACME/TLS + the public 80/443 binding and
+# instead serves plain HTTP on 127.0.0.1:8080, which Funnel forwards to.
+# Everything else (db, redis, backend, workers, beat, frontend, backup) is
+# inherited unchanged from docker-compose.prod.yml.
+#
+# `!override` replaces the base lists instead of appending — otherwise the
+# prod edge's public 80/443 ports and its ACME Caddyfile would leak through.
+services:
+  edge:
+    volumes: !override
+      - ./deploy/edge/Caddyfile.funnel:/etc/caddy/Caddyfile:ro
+    ports: !override
+      # Loopback only — nothing is public except through Funnel.
+      - "127.0.0.1:8080:80"
