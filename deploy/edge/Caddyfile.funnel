@@ -1,0 +1,50 @@
+# Free always-on edge — HTTP only. Tailscale Funnel sits in front and terminates
+# TLS on a public https://<vm>.tailXXXX.ts.net URL, then forwards cleartext to
+# this edge on 127.0.0.1. So Caddy here does NOT obtain certs (no domain needed);
+# it only reverse-proxies to backend/frontend, same routing as the TLS edge.
+#
+# Used by docker-compose.funnel.yml. Pair with:  tailscale funnel 8080
+#
+# NOTE: /metrics/ is deliberately NOT routed — scraped internally only.
+
+{
+	# No ACME — Funnel provides HTTPS. Listen on plain HTTP inside the box.
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+
+	# 25 MB cap — matches the app's photo-upload limit.
+	request_body {
+		max_size 25MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# API, Django admin, health check, and collected static → backend.
+	# Funnel gives users https, so tell Django the original scheme is https.
+	@backend path /api/* /admin/* /health/* /static/*
+	handle @backend {
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Everything else → Next.js.
+	handle {
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
