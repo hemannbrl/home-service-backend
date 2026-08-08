@@ -69,7 +69,7 @@ sqlparse==0.5.5
 stack-data==0.6.3
 stripe==15.4.0
 tqdm==4.70.0
-traitlets==5.16.0
+traitlets==5.16.1
 typing-inspection==0.4.2
 typing_extensions==4.16.0
 tzdata==2026.3
