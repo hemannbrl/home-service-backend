@@ -1,6 +1,6 @@
 # Load tests (k6)
 
-Exercises the throughput hotspots called out in `DEPLOYMENT.md`:
+Exercises the app's throughput hotspots:
 
 | Script | Simulates |
 |---|---|

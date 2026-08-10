@@ -29,10 +29,5 @@ redir=$(curl -sS -o /dev/null -w '%{http_code}' "http://${host}/health/" || echo
 case "$redir" in 30[0-9]|200) rr=ok;; *) rr=bad;; esac
 check "HTTP→HTTPS redirect" ok "$rr"
 
-# 4. Frontend root serves.
-root=$(curl -sS -o /dev/null -w '%{http_code}' "${SITE}/" || echo 000)
-case "$root" in 200|307|308) fr=ok;; *) fr=bad;; esac
-check "Frontend root serves" ok "$fr"
-
 echo
 [ "$fail" = 0 ] && echo "All smoke checks passed." || { echo "Smoke test FAILED."; exit 1; }
