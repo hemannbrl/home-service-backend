@@ -1,6 +1,6 @@
 # Production edge — automatic HTTPS (Let's Encrypt) with zero cert management.
 # Caddy obtains + auto-renews certs for $SITE_DOMAIN and terminates TLS, then
-# reverse-proxies to the backend (Django/gunicorn) and frontend (Next.js).
+# reverse-proxies to the backend (Django/gunicorn).
 #
 # Required env (see backend/.env.production / deploy compose):
 #   SITE_DOMAIN   e.g. app.example.com
@@ -31,17 +31,12 @@
 		-Server
 	}
 
-	# API, Django admin, health check, and collected static → backend.
-	@backend path /api/* /admin/* /health/* /static/*
-	handle @backend {
+	# Everything is served by the Django backend. TLS is terminated here, so
+	# tell Django the original scheme was https.
+	handle {
 		reverse_proxy backend:8000 {
 			header_up X-Forwarded-Proto https
 		}
-	}
-
-	# Everything else → Next.js.
-	handle {
-		reverse_proxy frontend:3000
 	}
 
 	log {

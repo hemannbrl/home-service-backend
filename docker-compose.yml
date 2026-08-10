@@ -107,21 +107,6 @@ services:
       - backend
       - redis
 
-  frontend:
-    build:
-      context: ./frontend
-    command: npm run dev
-    environment:
-      # Browser reaches the API through Nginx (same origin) — avoids CORS/cookie issues.
-      NEXT_PUBLIC_API_URL: http://localhost/api/v1
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    ports:
-      - "3000:3000"
-    depends_on:
-      - backend
-
   nginx:
     image: nginx:1.27
     volumes:
@@ -130,7 +115,6 @@ services:
       - "80:80"
     depends_on:
       - backend
-      - frontend
 
 volumes:
   pgdata:

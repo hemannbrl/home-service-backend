@@ -8,18 +8,6 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-  - package-ecosystem: npm
-    directory: /frontend
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    ignore:
-      # TypeScript 7 is the native (Go) rewrite that dropped the JS compiler API
-      # typescript-eslint / @typescript-eslint/parser rely on, so eslint-config-next
-      # can't lint under TS 7 yet (typescript-eslint#10940). Stay on TS 6.x until the
-      # ecosystem ships native-port support, then remove this ignore.
-      - dependency-name: "typescript"
-        versions: [">=7.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
