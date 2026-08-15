@@ -1,5 +1,5 @@
 -r base.txt
 
-sentry-sdk>=2.14
+sentry-sdk>=2.67.1
 # PDF rendering worker: install chromium with `playwright install --with-deps chromium`.
 playwright>=1.62.0
