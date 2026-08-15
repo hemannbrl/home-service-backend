@@ -10,5 +10,5 @@ whitenoise>=6.7
 django-prometheus>=2.3
 boto3>=1.43.62
 Pillow>=10.4
-openai>=2.52.0
+openai>=3.0.0
 stripe>=15.4.0
